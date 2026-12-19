@@ -7,7 +7,6 @@
     return text
   }
   function render({count,total,bytes,busy,error,failed}){
-    if(!total)return set('已缓存试用版，可离线打开')
     const size=Math.ceil(bytes/1048576)+' MiB'
     if(error)return set(error+' · 已存 '+count+'/'+total)
     if(busy)return set('正在缓存 '+Math.floor(count/total*100)+'% · '+count+'/'+total)

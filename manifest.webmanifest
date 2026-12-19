@@ -1,6 +1,6 @@
 {
   "id": "./",
-  "name": "御主档案 · 非官方试用",
+  "name": "迦勒底御主档案",
   "short_name": "御主档案",
   "lang": "zh-CN",
   "start_url": "./",
@@ -9,16 +9,7 @@
   "background_color": "#040c21",
   "theme_color": "#081531",
   "icons": [
-    {
-      "src": "ui/icon192.png",
-      "sizes": "192x192",
-      "type": "image/png"
-    },
-    {
-      "src": "ui/icon512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any maskable"
-    }
+    {"src": "ui/icon192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "ui/icon512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
   ]
 }

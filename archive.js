@@ -19,12 +19,12 @@ function grandFace(g,s,src){
  const crest=crestClasses.has(cls)?cls:'extra'
  const level=g.lv||'—'
  return '<span class="face crowned" role="img" aria-label="'+esc(s.name+'，'+(s.cls||'冠位')+'，等级 '+level+(g.grail?'，圣杯转临':''))+'">'+
-   image(src,'','box-photo')+
-   '<b><span>Lv.</span>'+level+'</b>'+(g.grail?'<svg class="cup" style="color:#ffe095"><use href="#prize"/></svg>':'')+
+   image(src,'','box-photo')+image('ui/grand-'+crest+'.png','','box-class')+
+   '<b><span>Lv.</span>'+level+'</b>'+(g.grail?image('ui/grail.png','','cup'):'')+
    '<span class="box-stars">'+'★'.repeat(Math.min(5,s.rarity||0))+'</span><span class="box-band">Grand Servant</span></span>'
 }
 const portrait=(id,ce=false,grand=null,paladin=false)=>{
- let s=ce?Records.db.ce[id]:byId(id),src=ART[ce?'ce':'svt'][id]
+ let s=ce?Records.db.ce[id]:byId(id),src=paladin?'ui/paladin.png':ART[ce?'ce':'svt'][id]
  if(!src)return '<span class="book">'+icon(ce?'ce':'svt')+'</span>'
  if(grand)return grandFace(grand,s,src)
  const glow=!ce&&(paladin||s?.rarity===5)
@@ -57,12 +57,14 @@ function modal(title,body,back=''){
  if(!sheet.open)sheet.showModal()
  sheet.scrollTop=0
 }
-function close(){if(sheet.open)sheet.close()}
+function close(){if(sheet.open){ArchiveImport.clear();sheet.close()}}
+sheet.addEventListener('close',()=>{if(!sheet.open)ArchiveImport.clear()})
+window.addEventListener('pagehide',()=>{if($('#wechat-text'))close()})
 const finished=m=>m.earned
 const clsFor=n=>slots[(n%9+9)%9].toLowerCase()
 function emblem(m,i){
  const cls=m.earned?' achieved'+(m.gold?' gilded':''):' locked'
- return '<span aria-hidden="true" class="emblem'+cls+'">'+Insignia(m)+'</span>'
+ return '<span aria-hidden="true" class="emblem'+cls+'" style="--back:url(ui/back-'+clsFor(i)+'.png)">'+Insignia(m)+'</span>'
 }
 function badge(m,i){
  const caption=m.number?esc(m.title).replace(' · ','<br>'):esc(m.title)
@@ -105,8 +107,8 @@ function medalView(i){
 const count=(a,t)=>a.filter(e=>e.type===t).length
 function header(){
  const code=d.friendCode.replace(/(\d{3})(?=\d)/g,'$1 '),demo=d.id==='demo'
- head.innerHTML='<div class="between"><div class="row">'+image('ui/mark.svg','星标','logo')+'<div class="code">'+(demo?'示例档案':'<span>工号 </span><b class="secret">'+esc(code||'未记录')+'</b>')+'</div></div>'+button(demo?'import':'accounts',icon('switch')+(demo?'导入 JSON':'切换御主'),'',demo?'pill primary':'pill')+'</div>'+
- '<div class="identity"><div class="name"><div class="eyebrow">御主候补 No.48　·　非官方试用</div><div class="level">MASTER　─　Lv. '+d.lv+'</div><h1>'+esc(d.name)+'</h1></div>'+
+ head.innerHTML='<div class="between"><div class="row">'+image('ui/mark.svg','迦勒底','logo')+'<div class="code">'+(demo?'示例档案':'<span>工号 </span><b class="secret">'+esc(code||'未记录')+'</b>')+'</div></div>'+button(demo?'import':'accounts',icon('switch')+(demo?'导入 JSON':'切换御主'),'',demo?'pill primary':'pill')+'</div>'+
+ '<div class="identity"><div class="name"><div class="eyebrow">御主候补 No.48</div><div class="level">MASTER　─　Lv. '+d.lv+'</div><h1>'+esc(d.name)+'</h1></div>'+
  (j.ranked?'<div class="rank">'+image('ui/rank.svg','开位')+'<span>开位</span></div>':'')+'</div>'+
  '<div class="meta">'+dot(d.createdAt)+' 启程<i class="sep"></i>累计登录 '+(d.logins||'—')+' 天</div>'
 }
@@ -118,7 +120,7 @@ function controls(){
  '<div class="row">'+link('zoom',['年份','紧凑','标准','详细'][state.mode])+
  link('reverse',icon('sort')+(state.reverse?'从新到旧':'从旧到新'))+
  '<button class="link" data-act="menu" aria-label="更多">'+icon('more')+'</button></div></div>'
- desk.innerHTML='<small>ARCHIVE　/　档案</small>'+[...j.years.keys()].map(y=>button('goYear',y,y,'')).join('')+'<section>'+['年份概览','紧凑日期','标准时间轴','详细回忆'].map((t,i)=>button('mode',t,i,state.mode===i?'on':'')).join('')+button('end','总结','','')+'</section>'
+ desk.innerHTML='<small>CHALDEA　/　档案</small>'+[...j.years.keys()].map(y=>button('goYear',y,y,'')).join('')+'<section>'+['年份概览','紧凑日期','标准时间轴','详细回忆'].map((t,i)=>button('mode',t,i,state.mode===i?'on':'')).join('')+button('end','总结','','')+'</section>'
 }
 const occasionLabels={festival:'活动',xmas:'圣诞',newyear:'新年',heart:'情人节',rose:'白色情人节',summer:'夏日',pumpkin:'万圣节'}
 const isActivity=e=>e.type==='event'||e.type==='challenge'&&!e.main&&(e.grouped||e.campaign||e.war>=500)
@@ -132,13 +134,13 @@ function art(e){
 const crest=e=>ChapterIcons.render(e,ART,image)
 const questMark=e=>crest(e)||'<span class="book">'+icon(({challenge:'prize',advanced:'all'})[e.type]||'book')+'</span>'
 const questLink=q=>button('event',questMark(q)+'<span>'+esc(q.title)+'<small>'+esc(q.sub)+'</small></span><span class="chev">›</span>',q.n,'listitem')
-const rewardFace=e=>'<span class="face">'+image(ART.ce[e.id],e.title)+'</span>'
+const rewardFace=e=>'<span class="face">'+image('ui/ce-'+e.id+'-face.webp',e.title)+'</span>'
 const encounterIcon=()=>'<span class="book meeting">'+icon('encounter')+'</span>'
 const illustration=e=>e.type==='encounter'?encounterIcon():isActivity(e)?eventIcon(e):image(art(e),'','ribbon')
 const recordStamp=e=>e.inferred||e.type==='appointment'||e.type==='encounter'?dot(e.t):dt(e.t)
 const blueName=label=>'<span class="person-name">'+esc(label)+'</span>'
 const encounterTitle=e=>'与'+blueName(e.label)+'<span class="meeting-end">初次相遇</span>'
-const meetingQuote=()=>''
+const meetingQuote=e=>'<blockquote class="dialogue">'+esc(e.quote)+'</blockquote>'
 const challenge=e=>'<span class="sub">'+(e.cleared===e.total&&e.total?'<span class="gold">✦ '+(e.details?'全部高难关卡制霸':'挑战完成')+' ✦</span><br>':'')+'完成 '+e.cleared+' / '+e.total+'　累计挑战 '+e.attempts+' 次</span>'
 const rankOf=e=>d.grand.find(g=>g.slot===e.slot||e.type==='appointment'&&e.id===g.id)
 const clothes=e=>'<span class="illustrations">'+e.ids.map(id=>'<span>'+image(ART.large[id]||ART.ce[id],ceName(id))+'<small>'+esc(ceName(id).split(/[：:]/).pop())+'</small></span>').join('')+'</span>'
@@ -166,7 +168,7 @@ function entry(e){
    name=encounterIcon()+encounterTitle(e)
    when='初遇'
    tall=false
-   detail='<span class="sub">'+sub+'</span>'
+   detail='<span class="sub">'+sub+'</span>'+(state.mode===3?'<span class="dialogue">'+esc(e.quote)+'</span>':'')
  }else if(e.type==='crown'||e.type==='appointment'){
    let g=rankOf(e)
    hero=g?portrait(g.id,false,g):e.id?portrait(e.id):'<span class="book">'+icon('prize')+'</span>'
@@ -181,7 +183,8 @@ function entry(e){
    when='赠礼'
    hero=rewardFace(e)
    name='<span class="reward-caption">主线通关礼装</span>'+name
-   detail='<span class="sub">'+sub+'</span>'
+   detail='<span class="sub reward-preview">'+esc(gift.text.split(/\n\s*\n/)[0])+'</span>'
+     +(state.tab==='ce'||state.kind?.includes('storyCE')?'<span class="sub">'+sub+'</span>':'')
  }else if(e.cat==='ce'){
    hero=portrait(e.id,true);detail='<span class="sub">'+sub+'</span>'
  }else if(isActivity(e)){
@@ -605,7 +608,7 @@ function gifts(white){
 }
 function grandCard(g){
  const i=g.slot-10001
- return '<div class="grandcard"><div class="backcard">'+image(ART.rank(slots[i]),slots[i])+'</div><div>'+portrait(g.id,false,g)+'<small>'+slots[i]+'　·　当前冠位</small><h3>'+esc(byId(g.id).name)+'</h3><p>'+companion(g.id,d.at,'crown')+'</p></div></div>'
+ return '<div class="grandcard"><div class="backcard">'+image('ui/back-'+clsFor(i)+'.png',slots[i])+'</div><div>'+portrait(g.id,false,g)+'<small>'+slots[i]+'　·　当前冠位</small><h3>'+esc(byId(g.id).name)+'</h3><p>'+companion(g.id,d.at,'crown')+'</p></div></div>'
 }
 function grand(){
  modal('冠位展示','<p>相伴天数从最早留存的相遇记录算至 '+dot(d.at)+'。认定战日期只对应职阶。</p>'+
@@ -664,9 +667,9 @@ function eventView(n){
    content=e.ids.map(id=>button('event',portrait(id)+'<span>'+esc(byId(id).name)+'<small>'+companion(id,e.dates[id],'gift')+'</small></span>',j.index.get('meet-'+id)?.n,'listitem')).join('')
  }else if(e.type==='storyCE'){
    const gift=Wars.rewards[e.finale],parent=j.index.get(e.anchor)
-   hero='<article class="reward-page">'+image(ART.large[gift.id],gift.name,'reward-art')+
+   hero='<article class="reward-page">'+image('ui/ce-'+gift.id+'-card.webp',gift.name,'reward-art')+
      '<small>No. '+gift.no+'　·　绘师　'+esc(gift.illustrator)+'</small><h2>'+esc(gift.name)+'</h2>'+
-     '</article>'
+     '<div class="reward-lore">'+esc(gift.text)+'</div></article>'
    if(parent)content=questLink(parent)
  }else if(e.cat==='ce'){
    if(e.group)hero='<h2>'+esc(e.title)+'</h2><p>'+e.sub+'</p>'+clothes(e)
@@ -738,16 +741,16 @@ function menu(){
  modal('档案管理','<div class="grid">'+[['accounts','切换御主'],['grand','冠位展示'],['zoom','浏览与缩放'],['notes','私人手记'],['shot','截图模式'],['end','总结与成就'],['intro','启程星盘'],['exportChart','导出旅途星图']].map(([a,t])=>button(a,t)).join('')+'</div>'+
  '<label class="row"><input type="checkbox" id="still" '+(Effects.reduced()?'checked':'')+'>减少动态效果</label>'+
  '<label class="row"><input type="checkbox" id="opening" '+(Vault.get('opening',true)?'checked':'')+'>启动和切换御主时显示星盘</label>'+
- '<h3>离线资源</h3><p id="status">'+esc(window.Offline?.status()||'本地文件')+'</p>'+ ''+
- '<h3>档案说明</h3><p>JSON 在本机解析，工号、原文件和手记不上传。试用版按图鉴名绘制字标，不含游戏原图、礼装原文或初遇台词。请保留原始 JSON，清理浏览器数据会删除本地档案和手记。</p><p>时间均为北京时间。关卡匹配 '+stats.matched+' / '+stats.total+'，默认略去普通周回与日常；未知编号 '+stats.unmatched+' 个。成就按可核实的记录计算。</p>'+
- '<small>非官方个人纪念档案 · 静态图鉴与素材参考 Atlas Academy、Mooncell、Chaldea。</small>')
+ '<h3>离线资源</h3><p id="status">'+esc(window.Offline?.status()||'本地文件')+'</p>'+ (location.protocol.startsWith('http')?button('download','缓存全部图片'):'')+
+ '<h3>档案说明</h3><p>JSON 在本机解析，工号、原文件和手记不上传。在线加载图片时，托管服务可看到请求的素材路径。请保留原始 JSON，清理浏览器数据会删除本地档案和手记。</p><p>时间均为北京时间。关卡匹配 '+stats.matched+' / '+stats.total+'，默认略去普通周回与日常；未知编号 '+stats.unmatched+' 个。成就按可核实的记录计算。</p>'+
+ '<small>非官方个人纪念档案，仅供交流学习。图鉴与素材参考 Atlas Academy、Mooncell、Chaldea，相关权利归原权利人所有。</small>')
  $('#still').onchange=e=>{Vault.set('still',e.target.checked);Effects.setStill(e.target.checked)}
  $('#opening').onchange=e=>Vault.set('opening',e.target.checked)
 }
 window.addEventListener('offlinechange',()=>{if($('#status'))$('#status').textContent=Offline.status()})
 function accountView(){
  modal('御主档案',accounts.map(({data:x})=>'<div class="between">'+button('choose','<div>'+esc(x.name)+'<small>Lv. '+x.lv+' · '+dot(x.at)+'</small></div>'+(x.id===d.id?'✦':''),x.id,'listitem')+link('forget','移除',x.id)+'</div>').join('')+
- button('import',icon('switch')+' 导入一份或多份 JSON','','action primary')+
+ button('import',icon('switch')+(ArchiveImport.wechat?' 从微信导入 JSON':' 导入一份或多份 JSON'),'','action primary')+
  '<p>可继续导入同一账号的快照，合并更早的相遇时间，并保留最新的持有状态。切换御主不会混合记录。</p>'+
  '<small>原始 JSON 仅在本机解析，不会上传或存入档案。'+(Vault.persistent()?'档案保存在当前浏览器。':'浏览器存储不可用，本次仅临时显示。')+'</small>')
 }
@@ -777,12 +780,11 @@ async function importFiles(files){
   for(const [i,file] of [...files].entries()){
    toast('正在本机整理 '+(i+1)+' / '+files.length+' …')
    try{
-    if(file.size>128*1024*1024)throw Error('文件超过 128 MB，已跳过')
-    const parsed=Records.read(await file.text()),last=accounts.find(a=>a.id===parsed.id)
+    const parsed=Records.read(await ArchiveImport.read(file)),last=accounts.find(a=>a.id===parsed.id)
     const a={id:parsed.id,data:Records.merge(last?.data,parsed),prefs:profilePrefs(last?.prefs)}
     await Vault.save(a)
     accounts=accounts.filter(m=>m.id!==a.id);accounts.push(a);latest=a
-   }catch(err){problems.push(file.name+'　'+(err.name==='QuotaExceededError'?'设备空间不足':err.message))}
+   }catch(err){problems.push((file.name||'粘贴的 JSON')+'　'+(err.name==='QuotaExceededError'?'设备空间不足':err.message))}
   }
   if(latest){
    close();useAccount(latest)
@@ -806,7 +808,7 @@ function shot(on){
 function poster(n){
  const e=j.events[n]
  // No card contains the account number, the account name or a note.
- modal('纪念卡','<article class="poster">'+image('ui/mark.svg','星标','logo')+'<small>ARCHIVE　 /　 MEMORY</small><div class="stamp">'+recordStamp(e)+'</div>'+
+ modal('纪念卡','<article class="poster">'+image('ui/mark.svg','迦勒底','logo')+'<small>CHALDEA　 /　 MEMORY</small><div class="stamp">'+recordStamp(e)+'</div>'+
  (e.type==='meet'?portrait(e.id):e.group?clothes(e):e.type==='holiday'?'<div class="matrix">'+e.ids.slice(0,10).map(id=>portrait(id)).join('')+'</div>':e.type==='crown'&&rankOf(e)?grandCard(rankOf(e)):e.type==='storyCE'?rewardFace(e):e.cat==='ce'?portrait(e.id,true):illustration(e))+
  '<h2>'+(e.type==='encounter'?encounterTitle(e):e.type==='meet'?blueName(e.title):esc(e.title))+'</h2><p>'+esc(e.sub)+'</p>'+(e.type==='encounter'?meetingQuote(e):'')+divider+
  '<small>'+esc(e.source||(e.inferred?'相遇后的第一个节日 · 推算':e.cat==='quest'||e.type==='crown'?'关卡记录更新':'迦勒底纪念档案'))+'</small></article><p>可截屏留存。卡片不含工号、御主名与私人手记。</p>')
@@ -859,7 +861,7 @@ async function act(a,id){
    await Vault.remove(id);accounts=accounts.filter(x=>x.id!==id)
    if(id===d.id)useAccount(accounts[0]||demoMaster())
    accountView();break
- case 'import':$('#file').click();break
+ case 'import':ArchiveImport.open(modal,importFiles);break
  case 'intro':play('welcome');break
  case 'exportChart':JourneyExport.open(d,j,modal);break
  case 'shot':shot(true);break

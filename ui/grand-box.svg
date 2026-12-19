@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none">
+  <defs>
+    <linearGradient id="rim" x1="0" y1="0" x2=".65" y2="1">
+      <stop stop-color="#2c93de"/><stop offset=".23" stop-color="#bafaff"/><stop offset=".48" stop-color="#4bc6fc"/>
+      <stop offset=".71" stop-color="#1973ca"/><stop offset=".9" stop-color="#73e1ff"/><stop offset="1" stop-color="#c5f5ff"/>
+    </linearGradient>
+    <linearGradient id="shimmer">
+      <stop stop-color="#124a9e"/><stop offset=".22" stop-color="#0a81e2"/><stop offset=".54" stop-color="#3acfff"/>
+      <stop offset=".8" stop-color="#1287e6"/><stop offset="1" stop-color="#185ead"/>
+    </linearGradient>
+    <linearGradient id="shade" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#052357" stop-opacity=".6"/><stop offset=".23" stop-color="#103970" stop-opacity="0"/>
+      <stop offset=".78" stop-color="#073278" stop-opacity="0"/><stop offset="1" stop-color="#021230" stop-opacity=".8"/>
+    </linearGradient>
+    <pattern id="rays" width="25" height="16" patternUnits="userSpaceOnUse">
+      <path d="M3 16 9 0h6L7 16zM20 16 23 0h1l-2 16z" fill="#bcefff" opacity=".2"/>
+    </pattern>
+  </defs>
+  <path d="M1 113V13L13 1H115L127 13V113Z" fill="url(#shade)"/>
+  <path d="M1 112H127V124Q127 127 124 127H4Q1 127 1 124Z" fill="url(#shimmer)"/>
+  <path d="M1 112H127V126H1Z" fill="url(#rays)"/>
+  <path d="M1 112H127" stroke="#b2edff" stroke-width="1.2"/>
+  <path d="M3 112V14L14 3H114L125 14V112" stroke="#03386e" stroke-width="1.6"/>
+  <path d="M1.4 124V13L13 1.4H115L126.6 13V124Q126.6 126.6 124 126.6H4Q1.4 126.6 1.4 124Z" stroke="url(#rim)" stroke-width="2.8"/>
+  <path d="M2 43V13L13 2H70M126 84V124L124 126H85" stroke="#fff" opacity=".68"/>
+</svg>

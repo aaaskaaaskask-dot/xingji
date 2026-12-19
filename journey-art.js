@@ -12,9 +12,18 @@ window.JourneyArt=(()=>{
   ['activities','原版活动','festival','活动'],['bond','羁绊礼装','ce','羁绊'],
   ['awards','成就解锁','prize','成就']
  ]
+ // The white Chaldea insignia uses the same paths as ui/mark.svg.
  function mark(c,x,y,size){
-   c.save();c.translate(x,y);c.scale(size/128,size/128);c.fillStyle='#fff'
-   c.fill(new Path2D('M64 9L74 49L110 64L74 75L64 119L54 75L18 64L54 49Z M100 15L103 24L112 27L103 30L100 39L97 30L88 27L97 24Z M24 85L27 94L36 97L27 100L24 109L21 100L12 97L21 94Z'));c.restore()
+  c.save();c.translate(x,y);c.scale(size/128,size/128)
+  c.fillStyle=c.strokeStyle='#fff';c.lineWidth=1.3
+  c.stroke(new Path2D('M115 79A54 54 0 1 1 109 35M101 34A40 40 0 1 0 101 93'))
+  const leaf=new Path2D('M4 0Q-12-15 2-32Q0-24 6-15Q10-9 4 0')
+  for(const [x,y,a,k] of [[12,52,-5,.85],[22,32,10,.88],[38,20,28,.78],[56,12,54,.76],[78,14,80,.76],[95,23,102,.76],[110,39,130,.65],[10,70,179,-.90],[17,90,160,-.92],[33,106,145,-.98],[56,117,116,-1.1],[81,115,92,-1.1],[103,100,60,-1],[112,86,40,-.79]]){
+    c.save();c.translate(x,y);c.rotate(a*tau/360);c.scale(k,Math.abs(k));c.fill(leaf);c.restore()
+  }
+  c.beginPath();c.arc(10,63,5,0,tau);c.fill()
+  c.fill(new Path2D('M102 57C97 8 22 16 27 69C31 110 84 120 109 68C92 89 55 88 55 58C55 28 92 26 102 57Z M99 37Q108 46 105 66Q113 45 99 37Z'))
+  c.restore()
  }
  function highlights(j,year){
   const inYear=t=>t>=year.start&&(year.complete?t<year.end:t<=year.end)
@@ -162,7 +171,7 @@ window.JourneyArt=(()=>{
   }
   function header(){
    mark(c,68,54,58)
-   text('ARCHIVE',149,85,26,ink,'left',serif,260,5)
+   text('CHALDEA',149,85,26,ink,'left',serif,260,5)
    const from=selected?.start??d.createdAt,to=selected?.end??d.at
    text(date(from)+'  —  '+date(to),1006,85,26,'#b7d6f3','right',serif,524,1.7)
    const title=selected?'旅途第 '+index+' 年':'旅途星图'

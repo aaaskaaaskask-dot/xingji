@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="540" height="144" viewBox="0 0 540 144">
+  <defs>
+    <linearGradient id="ink" x2="0" y2="1"><stop stop-color="#1d467a"/><stop offset="1" stop-color="#08142c"/></linearGradient>
+    <linearGradient id="metal"><stop stop-color="#8fc6df"/><stop offset=".5" stop-color="#fffce5"/><stop offset="1" stop-color="#89bcd9"/></linearGradient>
+  </defs>
+  <path d="M22 9H531V115L511 135H9V22Z" fill="url(#ink)" stroke="url(#metal)" stroke-width="2"/>
+  <g fill="none" stroke="url(#metal)">
+    <path d="M33 15H525V111L507 129H15V30Z" stroke-opacity=".5"/>
+    <circle cx="98" cy="72" r="47"/><circle cx="98" cy="72" r="43" stroke-dasharray="2 5"/>
+    <path d="M98 14L155 72 98 130 41 72Z M161 98H490 M444 42H492" />
+  </g>
+  <g fill="url(#metal)">
+    <path d="M98 17L107 63 149 72 107 81 98 127 89 81 47 72 89 63Z"/>
+    <path d="M70 44L98 61 126 44 109 72 126 100 98 83 70 100 87 72Z" fill-opacity=".5"/>
+    <text x="170" y="86" font-family="serif" font-size="44" letter-spacing="10">终章</text>
+    <text x="290" y="83" font-family="serif" font-size="16" letter-spacing="4">FINAL ORDER</text>
+  </g>
+</svg>

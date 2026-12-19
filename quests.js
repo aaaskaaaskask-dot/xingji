@@ -26,22 +26,22 @@
   // Source scripts: 0100000011, 0100001111, 0300000210, 0300000810, 0300030110.
   const meetings = new Map([
     [1000000, [
-      ['mash','玛修','玛修·基列莱特 马修'],
-      ['olga','所长奥尔加玛丽','奥尔加玛丽·阿尼姆斯菲亚 老所长'],
-      ['roman','罗曼医生','罗玛尼·阿其曼 罗马尼']
+      ['mash','玛修','玛修·基列莱特 马修','现在不是早晨，也没到晚上，快醒醒，前辈。'],
+      ['olga','所长奥尔加玛丽','奥尔加玛丽·阿尼姆斯菲亚 老所长','欢迎来到特务机构迦勒底。我是所长奥尔加玛丽·阿尼姆斯菲亚。'],
+      ['roman','罗曼医生','罗玛尼·阿其曼 罗马尼','我是医疗部门的负责人，罗玛尼·阿其曼。不知为何大家都简称我为罗曼医生。']
     ]],
     [1000011, [
-      ['vinci','达·芬奇','莱昂纳多·达·芬奇 达芬奇 大达芬奇']
+      ['vinci','达·芬奇','莱昂纳多·达·芬奇 达芬奇 大达芬奇','我还是第一次像这样和你直接对话呢。']
     ]],
     [3000002, [
-      ['gordolf','新所长戈尔德鲁夫','戈尔德鲁夫·穆吉克 胖所长']
+      ['gordolf','新所长戈尔德鲁夫','戈尔德鲁夫·穆吉克 胖所长','哦哦。傲然站立在那里的就是报告中提到的从者吗。']
     ]],
     [3000008, [
-      ['vinci-rider','小达·芬奇','小达芬奇 莱昂纳多·达·芬奇']
+      ['vinci-rider','小达·芬奇','小达芬奇 莱昂纳多·达·芬奇','哟！　早上好，大家好，迦勒底的各位！是不是应该说初次见面呢？']
     ]],
     [3000301, [
-      ['sion','紫苑（希翁）','希翁·艾尔特纳姆·索卡里斯'],
-      ['nemo','尼莫船长','船长 无名氏']
+      ['sion','紫苑（希翁）','希翁·艾尔特纳姆·索卡里斯','承蒙夸奖，不胜荣幸。'],
+      ['nemo','尼莫船长','船长 无名氏','……干嘛。这么直勾勾地盯着我的脸。你真是个没礼貌的人啊。']
     ]]
   ]);
   const aliases = {side:'一次性自由关卡',story:'主线剧情',event:'活动关卡',challenge:'高难关卡',
@@ -74,10 +74,10 @@
       if (kind === 'challenge' && war < 500) card.main = true;
       list.push(card);
       if (completedAt && meetings.has(id)) {
-        meetings.get(id).forEach(([person,label,aliases],order)=>{
+        meetings.get(id).forEach(([person,label,aliases,quote],order)=>{
           list.push({key:'encounter:'+person,type:'encounter',cat:'quest',questId:id,
             war,t:completedAt,order:order+1,label,title:'与'+label+'初次相遇',sub:title,chapter:sub,
-            aliases,source:'剧情初遇 · 关卡记录日期'});
+            aliases,quote,source:'剧情初遇 · 关卡记录日期'});
         });
       }
     }
