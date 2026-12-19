@@ -1,0 +1,45 @@
+#show {
+  position:fixed; inset:0; z-index:110; isolation:isolate; overflow:hidden;
+  color:#f2f8ff; pointer-events:auto; touch-action:manipulation; overscroll-behavior:none;
+  text-align:center; font-family:var(--song); background:#040e22;
+  -webkit-user-select:none; user-select:none; cursor:pointer;
+}
+#show {
+  background:radial-gradient(ellipse at 50% 37%,#103765,#061533 55%,#010715);
+}
+#movie,#words {position:absolute; inset:0; width:100%; height:100%; pointer-events:none}
+#words {display:flex; flex-direction:column; align-items:center; justify-content:center;
+  padding:0 4vw; text-wrap:balance; font-variant-numeric:tabular-nums}
+#show>.cin-enter {position:absolute;inset:0;display:block;width:100%;height:100%;touch-action:manipulation}
+#show>.cin-enter:focus-visible {outline:none}
+#show.keyboard>.cin-enter:focus-visible {outline:1px solid var(--blue);outline-offset:-5px}
+#show:not(.static) .cin-dial,#show:not(.static) .cin-letter>div {animation:cin-rise .62s ease-out both}
+#show:not(.static) .cin-date {animation-delay:.10s}
+#show:not(.static) .cin-name {animation-delay:.20s}
+#show:not(.static) .cin-salute {animation-delay:.30s}
+@keyframes cin-rise {from {opacity:0;transform:translateY(8px)} to {opacity:1;transform:none}}
+#show .cin-hint {position:absolute; inset:auto 0 max(4.5vh,env(safe-area-inset-bottom)) 0;
+  font-size:12px; letter-spacing:.26em; padding-left:.26em; opacity:.66}
+#show .cin-dial {position:absolute; top:37%; left:50%; translate:-50% -50%;
+  color:#fff2ce; letter-spacing:.055em; font-size:min(18vw,13vh,106px); line-height:1;
+  text-shadow:0 0 24px #ffd88959; font-family:Georgia,"Times New Roman",serif}
+#show .cin-dial.wide {font-size:min(13vw,10vh,84px)}
+#show .cin-dial small {display:block; font-size:.14em; letter-spacing:.43em; margin:.8em 0 0 .45em}
+#show .cin-letter {position:absolute; top:66%; left:5%; width:90%; line-height:1.75}
+#show .cin-year {font-size:clamp(22px,min(7vw,4.1vh),36px); letter-spacing:.32em;
+  padding-left:.32em; color:#ffe9b0}
+#show .cin-name {font-size:clamp(15px,min(4vw,2.6vh),21px); letter-spacing:.1em;
+  max-width:100%; white-space:nowrap; text-overflow:ellipsis; overflow:hidden}
+#show .cin-date {font-size:clamp(12px,min(3.6vw,2vh),17px); letter-spacing:.09em; color:#b6d7ff}
+#show .cin-salute {font-size:clamp(13px,min(3.9vw,2.2vh),18px); margin-top:1.1vh; letter-spacing:.07em}
+@media (max-height:535px) {
+  #show .cin-letter {top:62%; line-height:1.36}
+  #show .cin-hint {bottom:max(2.5vh,env(safe-area-inset-bottom))}
+  #show .cin-dial {top:33%}
+}
+@media (max-height:440px) and (min-aspect-ratio:6/5) {
+  #show .cin-dial {left:28%; top:47%; font-size:19vh}
+  #show .cin-dial.wide {font-size:14vh}
+  #show .cin-letter {left:51%; width:45%; top:48%; translate:0 -50%; line-height:1.72}
+}
+@media (prefers-reduced-motion:reduce){#show{animation:none}}
