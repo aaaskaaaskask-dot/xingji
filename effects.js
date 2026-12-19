@@ -9,7 +9,16 @@ window.Effects=(()=>{
      size:i%8===0?Math.SQRT2*z:0,bright:i%6===0}
  }).sort((a,b)=>Number(a.bright)-Number(b.bright))
  let waves
- const shades={space:'transparent',snow:'#1864a7',sun:'#067995',white:'#82a8e7',rose:'#ad467a',gold:'#95601c',crown:'#0471dc',end:'#342d73'}
+ const shades={snow:'#1864a7',sun:'#067995',white:'#82a8e7',rose:'#ad467a',gold:'#95601c',crown:'#0471dc'}
+ // Background-image changes are discrete. Cross-fade fixed gradients instead.
+ const lights={}
+ for(const [name,color] of Object.entries(shades)){
+   const layer=document.createElement('i')
+   layer.style.background='radial-gradient(ellipse at 73% 40%,'+color+',transparent 68%)'
+   lights[name]=layer
+   tint.append(layer)
+ }
+ let pending='space',switchTimer
  function resize([entry]){
   const r=Math.min(window.devicePixelRatio||1,1.5)
   const {width,height}=entry.contentRect
@@ -22,6 +31,8 @@ window.Effects=(()=>{
   if(cvs.height!==ch)cvs.height=ch
   ctx.setTransform(cw/w,0,0,ch/h,0,0)
   dirty=true
+  // Setting the canvas size clears it, even between two scheduled frames.
+  if(!blocked())paint()
   sync()
  }
  function water(t){
@@ -91,15 +102,22 @@ window.Effects=(()=>{
  if(movie)overlays.observe(movie,{attributes:true,attributeFilter:['hidden']})
  if(sheet)overlays.observe(sheet,{attributes:true,attributeFilter:['open']})
  new ResizeObserver(resize).observe(cvs)
- function theme(label,rows){
+ function theme(rows){
    const occasion=rows?.find(e=>e.type==='holiday')||rows?.find(e=>e.type==='event'||e.type==='challenge'&&!e.main)
    const accent=occasion&&({xmas:'snow',newyear:'gold',summer:'sun',heart:'rose',rose:'white',pumpkin:'gold'})[Occasions.icon(occasion)]
-   const next=label==='尾声'?'end':rows?.some(e=>e.type==='crown')?'crown':accent||'space'
+   const next=rows?.some(e=>e.type==='crown')?'crown':accent||'space'
+   if(next===pending)return
+   pending=next
+   clearTimeout(switchTimer)
    if(next===current)return
-   const redraw=current==='sun'||next==='sun'
-   current=next
-   tint.style.background=next==='space'?'transparent':'radial-gradient(ellipse at 73% 40%,'+shades[next]+'55,transparent 68%)'
-   if(redraw){dirty=true;sync()}
+   // Ignore days crossed briefly during a fling or a scrub.
+   switchTimer=setTimeout(()=>{
+     const redraw=current==='sun'||next==='sun'
+     lights[current]?.classList.remove('on')
+     lights[next]?.classList.add('on')
+     current=next
+     if(redraw){dirty=true;sync()}
+   },180)
  }
  return {setStill:v=>{still=!!v;document.body.classList.toggle('still',still);sync()},reduced:()=>still,theme}
 })()

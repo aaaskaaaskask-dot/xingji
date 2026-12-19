@@ -8,9 +8,16 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible{outline:1px solid 
 img,video,canvas{display:block}svg{height:1.22em;width:1.22em;fill:none;stroke:currentColor;stroke-width:1.45;stroke-linejoin:round;stroke-linecap:round;vertical-align:-.21em;flex-shrink:0}
 h1,h2,h3,p,figure{margin:0}h1,h2,h3,strong,b{font-weight:500}h1{font-size:clamp(22px,5.7vw,28px);letter-spacing:.055em;line-height:1.38}h2{font-size:20px;letter-spacing:.08em}h3{font-size:17px}
 #stage{isolation:isolate;position:relative;height:100%;max-width:var(--sw);margin:auto;background:radial-gradient(ellipse 520px 530px at 78% 0%,#10295a 0%,#071735ab 51%,transparent 82%),linear-gradient(156deg,#04122c,#02091b 60%,#061430);box-shadow:0 0 120px #0009}
-#stage:before{content:"";position:absolute;inset:30% 0 0;background:radial-gradient(1px 1px,#75aaff 65%,transparent) center/17px 17px;opacity:.48;mask-image:linear-gradient(128deg,transparent 56%,black 125%)}
+.sky{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.sky:before{content:"";position:absolute;inset:30% 0 0;background:radial-gradient(1px 1px,#75aaff 65%,transparent) top right/17px 17px;opacity:.48;mask-image:linear-gradient(128deg,transparent 56%,black 125%)}
 #dust,#tint,.trim,.trim:after{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-#tint{transition:background .9s,opacity .9s;opacity:.5}
+#tint i{position:absolute;inset:0;opacity:0;transition:opacity .65s ease-in-out}
+#tint i.on{opacity:.15}
+/* A collapsing mobile address bar must not resize and clear the particles. */
+@media (max-width:700px),(pointer:coarse){
+ .sky:before{inset:30lvh 0 auto;height:70lvh}
+ #dust,#tint{height:100lvh}
+}
 .trim{z-index:5;inset:4px;width:auto;height:auto;border:1px solid #356396;clip-path:polygon(0 0,100% 0,100% calc(100% - 29px),calc(100% - 29px) 100%,0 100%)}
 .trim:after{content:"";inset:3px;width:auto;height:auto;background:linear-gradient(135deg,transparent calc(100% - 23px),#558ee2 calc(100% - 23px) calc(100% - 22px),transparent calc(100% - 22px));border:1px solid #214b7b;clip-path:polygon(0 0,100% 0,100% calc(100% - 31px),calc(100% - 31px) 100%,0 100%)}
 #scroll{position:absolute;inset:6px;overscroll-behavior-y:contain;overflow-y:auto;overflow-x:hidden;outline:0;scrollbar-width:none;overflow-anchor:none;touch-action:pan-y;user-select:none;padding-bottom:env(safe-area-inset-bottom)}
@@ -305,6 +312,28 @@ blockquote{margin:16px 0;padding:9px 13px;border-left:2px solid #ceac72;color:#f
 
 /* Room to align the final month on a short, filtered timeline. */
 #scroll::after{content:"";display:block;height:var(--reading-room,0px);pointer-events:none}
+.head-meta{display:flex;align-items:center;flex-wrap:wrap;gap:6px;justify-content:space-between}
+.head-meta .meta{letter-spacing:.015em;white-space:nowrap}
+.head-meta .sep{margin:0 .57em}
+.head-meta .pack-pick{font-size:12px;letter-spacing:.015em;gap:5px;color:#c2e2ff;border-color:#88c4ff69;background:#24609b29;padding:6px 10px;min-height:36px;margin-left:auto}
+.head-meta .pack-pick.saved,.pack-info.done #pack-state{color:#9be3da}
+.pack-pick svg{height:16px;width:16px;stroke-width:1.7}
+@media(max-width:370px){
+ .head-meta .pack-pick{padding-inline:7px;gap:4px;font-size:11px}
+ .head-meta .meta{font-size:11px;letter-spacing:0}
+ .head-meta .sep{margin:0 .42em}
+}
+.pack-info p:first-child{margin-top:0;color:#e2efff}
+.pack-box{padding:17px 16px 15px;border-block:1px solid #84bbeb44;background:linear-gradient(110deg,#2868a537,#3768a413);color:#aac9ee;font-size:13px;font-variant-numeric:tabular-nums}
+#pack-state,#pack-percent{color:#def0ff;font-size:16px;font-weight:500}
+#pack-percent{color:#9ad7ff;letter-spacing:.03em}
+#pack-meter{display:block;appearance:none;border:none;width:100%;height:4px;margin:14px 0 12px;background:#79b6ff29;accent-color:#76cbff}
+#pack-meter::-webkit-progress-bar{background:transparent}
+#pack-meter::-webkit-progress-value{background:linear-gradient(90deg,#358bdb,#9be4ff)}
+#pack-meter::-moz-progress-bar{background:#76cbff}
+.pack-info .link{width:100%;min-height:44px;color:var(--blue)}
+.pack-info .action{font-size:16px;min-height:46px}
+.pack-info #pack-tip{font-size:13px;margin:16px 0 20px}
 #sheet:has(#filters){scroll-padding:72px 0 calc(80px + env(safe-area-inset-bottom))}
 #filters{margin:0 0 calc(-31px - env(safe-area-inset-bottom))}
 #filters #query{padding:9px 13px;border-radius:6px;background:#06132b;line-height:1.5}

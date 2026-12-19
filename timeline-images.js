@@ -1,8 +1,55 @@
 // Images in recycled timeline rows have a shorter lifetime than pages or dialogs.
-// Delay assigning src until a row is on screen or in the current reading direction.
+// Keep recently displayed thumbnails available across virtual-list rebuilds.
 window.TimelineImages=(()=>{
  'use strict'
  let sc,rows,view,observer,quiet,last=0,direction=1
+ let local=false,retried=new WeakSet()
+ const site=new URL('./',location.href).href
+ const mounted=new Set(),recent=new Map()
+ // Budget at most 96 small 128px portraits (roughly 6 MiB of RGBA pixels).
+ // Never keep a detached day, a full-size card, or the entire pack in memory.
+ const maxPixels=96*128*128
+ let pixels=0
+ function take(src){
+   const saved=recent.get(src)
+   if(saved){
+     recent.delete(src)
+     pixels-=saved.size
+     return saved.img
+   }
+ }
+ function recycle(){
+   for(const img of mounted){
+     if(img.isConnected)continue
+     mounted.delete(img)
+     const size=img.naturalWidth*img.naturalHeight,src=img.getAttribute('src')
+     if(!size||size>65536||!src||src.startsWith('data:'))continue
+     img.remove()
+     take(src)
+     recent.set(src,{img,size})
+     pixels+=size
+     while(recent.size>96||pixels>maxPixels)take(recent.keys().next().value)
+   }
+ }
+ function retry(img){
+   if(!img.complete||img.naturalWidth||retried.has(img)||!img.src.startsWith(site))return
+   const path=img.src.slice(site.length)
+   if(!/^(ui|art)\/[\w/-]+\.(webp|png|jpe?g|svg|gif)$/i.test(path))return
+   retried.add(img)
+   img.src=path
+ }
+ function retryBroken(){
+   retried=new WeakSet()
+   for(const img of document.images)retry(img)
+ }
+ function cacheChanged(){
+   const status=window.Offline?.snapshot?.()
+   const full=!!(status?.total>0&&status.count===status.total&&!status.busy&&!status.error&&!status.failed)
+   if(full===local)return
+   local=full
+   if(local)retryBroken()
+   rowsChanged()
+ }
  const defer=html=>html.replace(/(<img\b[^>]*?) src="/g,'$1 data-src="')
  function request(img,priority){
    if(!img.dataset.src)return
@@ -15,16 +62,40 @@ window.TimelineImages=(()=>{
  function attach(scroll,timeline,controls){
    sc=scroll;rows=timeline;view=controls
    observer=new IntersectionObserver(changes=>{
-     if(view.dragging())return
+     if(view.dragging()&&!local)return
      for(const {target,isIntersecting} of changes){
        if(isIntersecting&&target.isConnected)request(target,'high')
      }
    },{root:sc,rootMargin:'160px 0px'})
+   rows.addEventListener('load',({target})=>{
+     if(target instanceof HTMLImageElement)mounted.add(target)
+   },true)
+   // A request started before pack completion can fail even after the
+   // successful download. Retry it from local storage once, including dialogs.
+   document.addEventListener('error',({target})=>{
+     if(local&&target instanceof HTMLImageElement)retry(target)
+   },true)
+   window.addEventListener('online',retryBroken)
+   window.addEventListener('offlinechange',cacheChanged)
+   cacheChanged()
  }
  function rowsChanged(){
-   // Drop references to days that have left the virtual list.
    observer.disconnect()
-   if(!view.dragging())for(const el of rows.querySelectorAll('img[data-src]'))observer.observe(el)
+   recycle()
+   const pending=rows.querySelectorAll('img[data-src]'),drag=view.dragging()
+   for(const el of pending){
+     const img=take(el.dataset.src)
+     if(img){
+       img.alt=el.alt
+       img.className=el.className
+       el.replaceWith(img)
+       mounted.add(img)
+     }else if(local&&!drag&&pending.length<=48){
+       // Read the virtual window from disk before it scrolls into view.
+       // Expanded days and fast rail jumps still load visible rows first.
+       request(el,'auto')
+     }else if(local||!drag)observer.observe(el)
+   }
  }
  function track(){
    clearTimeout(quiet)

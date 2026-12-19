@@ -1,40 +1,70 @@
 (() => {
-  const supported=window.isSecureContext&&'serviceWorker' in navigator&&/^https?:$/.test(location.protocol)
+  const supported=!!(window.isSecureContext&&'serviceWorker' in navigator&&/^https?:$/.test(location.protocol))
   let text=supported?'正在准备离线档案':'请使用本机预览或 HTTPS 打开', active=null
-  const set=value=>{
-    if(text===value)return text
+  let state={supported,ready:false,busy:false,count:0,total:0,bytes:0,failed:0,error:''}
+  const set=(value,patch)=>{
+    const previous=state
+    state={...state,...patch}
+    if(text===value&&Object.keys(state).every(k=>state[k]===previous[k]))return text
     text=value
     window.dispatchEvent(new Event('offlinechange'))
     return text
   }
-  function render({count,total,bytes,busy,error,failed}){
+  function render({count,total,bytes,busy=false,error='',failed=0}){
+    const patch={count,total,bytes,busy,error,failed,ready:true}
     const size=Math.ceil(bytes/1048576)+' MiB'
-    if(error)return set(error+' · 已存 '+count+'/'+total)
-    if(busy)return set('正在缓存 '+Math.floor(count/total*100)+'% · '+count+'/'+total)
-    if(count===total)return set('已可离线浏览 · '+size)
-    if(count||failed)return set('已缓存 '+count+' / '+total+' · 全部约 '+size)
-    return set('下载离线素材 · '+size)
+    if(error)return set(error+' · 已存 '+count+'/'+total,patch)
+    if(busy)return set('正在缓存 '+Math.floor(count/total*100)+'% · '+count+'/'+total,patch)
+    if(count===total)return set('已可离线浏览 · '+size,patch)
+    if(count||failed)return set('已缓存 '+count+' / '+total+' · 全部约 '+size,patch)
+    return set('下载离线素材 · '+size,patch)
   }
+  let registered,heartbeat
   function request(action){
-    return navigator.serviceWorker.ready.then(reg=>new Promise((resolve,reject)=>{
-      if(!reg.active){reject(Error('离线服务未就绪'));return}
+    return new Promise((resolve,reject)=>{
       const channel=new MessageChannel()
-      const timer=setTimeout(()=>{channel.port1.close();reject(Error('离线请求超时'))},action==='status'?12000:1200000)
-      channel.port1.onmessage=e=>{
+      let timer,closed=false
+      const close=()=>{
+        closed=true
         clearTimeout(timer)
         channel.port1.close()
-        resolve(render(e.data))
+        if(heartbeat===arm)heartbeat=null
       }
-      reg.active.postMessage(action,[channel.port2])
-    }))
+      const fail=()=>{close();reject(Error('离线服务未响应'))}
+      // A download may take many minutes on a weak connection. Only an
+      // unresponsive worker should time out, not one still making progress.
+      const arm=()=>{
+        clearTimeout(timer)
+        timer=setTimeout(fail,action==='status'?15000:90000)
+      }
+      arm()
+      if(action==='download')heartbeat=arm
+      channel.port1.onmessage=e=>{
+        close()
+        resolve(action==='status'&&active?text:render(e.data))
+      }
+      registered.then(ok=>ok?navigator.serviceWorker.ready:null).then(reg=>{
+        if(closed)return
+        if(!reg?.active){fail();return}
+        reg.active.postMessage(action,[channel.port2])
+      }).catch(fail)
+    })
   }
-  let registered
-  const unavailable=()=>set('离线功能暂不可用，请刷新后重试')
+  const unavailable=()=>{
+    const error='离线功能暂不可用，请刷新后重试'
+    return set(error,{busy:false,ready:false,error})
+  }
+  const refresh=()=>!supported||active?Promise.resolve(text):request('status').catch(()=>active?text:unavailable())
   window.Offline={
     status:()=>text,
+    snapshot:()=>({...state}),
+    refresh,
     download(){
       if(!supported)return Promise.resolve(text)
-      if(!active)active=registered.then(ok=>ok?request('download'):unavailable()).catch(unavailable).finally(()=>{active=null})
+      if(!active){
+        active=request('download').catch(unavailable).finally(()=>{active=null})
+        set('正在核对缓存…',{busy:true,failed:0,error:''})
+      }
       return active
     }
   }
@@ -65,9 +95,11 @@
     },{once:true})
   }
   navigator.serviceWorker.addEventListener('message',e=>{
-    if(e.data?.type==='offlinechange')render(e.data.value)
+    if(e.data?.type==='offlinechange'){
+      heartbeat?.()
+      render(e.data.value)
+    }
   })
-  const refresh=()=>{if(!active)request('status').catch(unavailable)}
   navigator.serviceWorker.addEventListener('controllerchange',refresh)
   registered=navigator.serviceWorker.register('./sw.js',{scope:'./',updateViaCache:'none'}).then(reg=>{
     if(reg.active)refresh()
