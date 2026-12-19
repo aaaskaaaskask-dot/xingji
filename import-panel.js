@@ -4,13 +4,28 @@ window.ArchiveImport=(()=>{
  'use strict'
  const $=selector=>document.querySelector(selector)
  const wechat=/MicroMessenger/i.test(navigator.userAgent)
- const apple=/iPhone|iPad|iPod/i.test(navigator.userAgent)||
-   (navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)
+ const ipad=/iPad/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)
+ const apple=ipad||/iPhone|iPod/i.test(navigator.userAgent)
+ const mobile=wechat||apple||/Android|Mobile|HarmonyOS/i.test(navigator.userAgent)||navigator.userAgentData?.mobile
  const maxBytes=128*1024*1024
  const sizeError='文件超过 128 MB，已跳过'
- const help=apple?
-   '在「文件传输助手」里打开 JSON，点分享或右上角「···」，选择「存储到“文件”」。回来后点上方按钮，在「浏览」里找到它。':
-   '在「文件传输助手」里打开 JSON，点右上角「···」保存文件。回来后点上方按钮，在「最近」或「下载」里找到它。'
+ const menuIcon='<svg class="wx-menu" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg>'
+ const guides={
+   android:'<li>在微信「文件传输助手」中打开 JSON，点右上角「···」，将文件保存到手机。</li>'+
+     '<li>回到这里点「选择 JSON 文件」，再点左上角的 '+menuIcon+' 菜单，依次打开<span class="wx-path">下载内容 → WeiXin</span></li>'+
+     '<li>按<strong>修改时间</strong>排序，选刚保存的最新 <strong>.json</strong>。</li>',
+   ios:'<li>在微信「文件传输助手」中打开 JSON，点右上角「···」，打开系统分享菜单。</li>'+
+     '<li>选<strong>「存储到“文件”」</strong>，记下所选文件夹的位置，再点「存储」。</li>'+
+     '<li>回来点「选择 JSON 文件」，从<strong>「浏览」</strong>进入「我的 '+(ipad?'iPad':'iPhone')+'」或「iCloud 云盘」，在原文件夹中选刚保存的 <strong>.json</strong> 文件。</li>'
+ }
+ let device=apple?'ios':'android'
+ function showGuide(key){
+   device=key
+   for(const button of document.querySelectorAll('.wx-devices button')){
+     button.setAttribute('aria-pressed',String(button.dataset.device===key))
+   }
+   $('#wx-steps').innerHTML=guides[key]
+ }
  const read=async file=>{
    if(file.size>maxBytes)throw Error(sizeError)
    if(!file.size)throw Error('文件为空，请先在微信里下载完整文件。')
@@ -25,22 +40,30 @@ window.ArchiveImport=(()=>{
    }catch{throw Error('读取失败，请先将文件存到手机再选择。')}
  }
  function open(modal,importFiles){
-   if(!wechat){$('#file').click();return}
-   modal('从微信导入','<section class="wx-import">'+
-     '<p class="wx-intro">选择一份国服统计 JSON。若选择器中有「聊天文件」，可从「文件传输助手」选取。</p>'+
+   if(!mobile){$('#file').click();return}
+   const intro=wechat?'若有「聊天文件」，可直接选国服统计 JSON。<br>找不到时，请按下方步骤保存后再选。':'可选择一份或多份国服统计 JSON。文件还在微信里时，请按下方步骤保存。'
+   modal(wechat?'从微信导入':'导入 JSON','<section class="wx-import">'+
+     '<p class="wx-intro">'+intro+'</p>'+
      '<label class="action primary wx-select" for="wechat-file"><svg aria-hidden="true"><use href="#switch"/></svg>选择 JSON 文件'+
-     '<input id="wechat-file" type="file" aria-label="选择 JSON 文件"></label>'+
+     '<input id="wechat-file" type="file" aria-label="选择 JSON 文件"'+(wechat?'':' multiple')+'></label>'+
      '<button id="wechat-paste" type="button" class="action">粘贴 JSON 文本</button>'+
-     '<div class="wx-guide"><h3>找不到聊天文件？</h3><p>'+help+'</p>'+
-     '<p>如果只能选照片，请从微信右上角菜单用系统浏览器打开本页。</p></div>'+
+     '<div class="wx-guide"><div class="wx-devices" role="group" aria-label="选择设备查看步骤">'+
+     '<button type="button" data-device="android" aria-controls="wx-steps">安卓</button>'+
+     '<button type="button" data-device="ios" aria-controls="wx-steps">iPhone / iPad</button></div>'+
+     '<ol id="wx-steps" aria-live="polite"></ol>'+
+     (wechat?'<p>如果只能选照片，请从微信右上角菜单用系统浏览器打开本页。</p>':'')+'</div>'+
      '<small>仅在本机解析。微信和系统浏览器的档案各自保存。</small></section>')
-   // Keep a real, unrestricted, single-file input in the dialog. Some webviews
-   // filter extensionless content: URIs or map JSON to application/octet-stream.
+   for(const button of document.querySelectorAll('.wx-devices button')){
+     button.onclick=()=>showGuide(button.dataset.device)
+   }
+   showGuide(device)
+   // Some WeChat versions only support single-file selection. Leave MIME
+   // unrestricted because file providers can label JSON as octet-stream.
    const input=$('#wechat-file')
    input.onchange=()=>{
-     const file=input.files?.[0]
+     const files=Array.from(input.files||[])
      input.value=''
-     if(file)importFiles([file])
+     if(files.length)importFiles(files)
    }
    $('#wechat-paste').onclick=()=>pastePanel(modal,importFiles)
  }

@@ -44,7 +44,8 @@ window.TimelineImages=(()=>{
  }
  function cacheChanged(){
    const status=window.Offline?.snapshot?.()
-   const full=!!(status?.total>0&&status.count===status.total&&!status.busy&&!status.error&&!status.failed)
+   if(status?.clearing){recent.clear();pixels=0}
+   const full=!!(status?.total>0&&status.count===status.total&&!status.busy&&!status.clearing&&!status.error&&!status.failed)
    if(full===local)return
    local=full
    if(local)retryBroken()

@@ -1,7 +1,9 @@
 (() => {
   const supported=!!(window.isSecureContext&&'serviceWorker' in navigator&&/^https?:$/.test(location.protocol))
   let text=supported?'正在准备离线档案':'请使用本机预览或 HTTPS 打开', active=null
-  let state={supported,ready:false,busy:false,count:0,total:0,bytes:0,failed:0,error:''}
+  let state={supported,ready:false,busy:false,count:0,total:0,bytes:0,failed:0,error:'',
+    cancelling:false,clearing:false,cancelled:false}
+  let operation=0,actionInFlight='',workerId,latest=0
   const set=(value,patch)=>{
     const previous=state
     state={...state,...patch}
@@ -10,10 +12,17 @@
     window.dispatchEvent(new Event('offlinechange'))
     return text
   }
-  function render({count,total,bytes,busy=false,error='',failed=0}){
-    const patch={count,total,bytes,busy,error,failed,ready:true}
+  function render({count,total,bytes,busy=false,error='',failed=0,cancelling=false,clearing=false,
+    cancelled=false,worker,revision=0}){
+    if(worker!==workerId){workerId=worker;latest=0}
+    if(revision<latest)return text
+    latest=revision
+    const patch={count,total,bytes,busy,error,failed,ready:true,cancelling,clearing,cancelled}
     const size=Math.ceil(bytes/1048576)+' MiB'
+    if(clearing)return set('正在清除图片缓存…',patch)
+    if(cancelling)return set('正在取消加载…',patch)
     if(error)return set(error+' · 已存 '+count+'/'+total,patch)
+    if(cancelled)return set('已取消加载 · 已保留 '+count+' / '+total,patch)
     if(busy)return set('正在缓存 '+Math.floor(count/total*100)+'% · '+count+'/'+total,patch)
     if(count===total)return set('已可离线浏览 · '+size,patch)
     if(count||failed)return set('已缓存 '+count+' / '+total+' · 全部约 '+size,patch)
@@ -21,6 +30,7 @@
   }
   let registered,heartbeat
   function request(action){
+    const token=operation
     return new Promise((resolve,reject)=>{
       const channel=new MessageChannel()
       let timer,closed=false
@@ -35,38 +45,50 @@
       // unresponsive worker should time out, not one still making progress.
       const arm=()=>{
         clearTimeout(timer)
-        timer=setTimeout(fail,action==='status'?15000:90000)
+        timer=setTimeout(fail,action==='download'?90000:action==='status'?15000:6000)
       }
       arm()
       if(action==='download')heartbeat=arm
       channel.port1.onmessage=e=>{
         close()
-        resolve(action==='status'&&active?text:render(e.data))
+        resolve(token!==operation?text:render(e.data))
       }
-      registered.then(ok=>ok?navigator.serviceWorker.ready:null).then(reg=>{
+      const post=worker=>{
         if(closed)return
-        if(!reg?.active){fail();return}
-        reg.active.postMessage(action,[channel.port2])
-      }).catch(fail)
+        if(token!==operation){close();resolve(text);return}
+        if(!worker){fail();return}
+        worker.postMessage(action,[channel.port2])
+      }
+      const worker=navigator.serviceWorker.controller
+      if(worker?.state==='activated')post(worker)
+      else registered.then(ok=>ok?navigator.serviceWorker.ready:null).then(reg=>post(reg?.active)).catch(fail)
     })
   }
   const unavailable=()=>{
     const error='离线功能暂不可用，请刷新后重试'
-    return set(error,{busy:false,ready:false,error})
+    return set(error,{busy:false,cancelling:false,clearing:false,cancelled:false,ready:false,error})
   }
   const refresh=()=>!supported||active?Promise.resolve(text):request('status').catch(()=>active?text:unavailable())
+  function run(action){
+    if(!supported)return Promise.resolve(text)
+    if(active&&(actionInFlight===action||action==='download'||actionInFlight==='clear'))return active
+    const token=++operation
+    actionInFlight=action
+    active=request(action).catch(()=>token===operation?unavailable():text).finally(()=>{
+      if(token===operation){active=null;actionInFlight=''}
+    })
+    const clearing=action==='clear',cancelling=action==='cancel'
+    set(clearing?'正在清除图片缓存…':cancelling?'正在取消加载…':'正在核对缓存…',
+      {busy:!clearing,cancelling,clearing,cancelled:false,failed:0,error:''})
+    return active
+  }
   window.Offline={
     status:()=>text,
     snapshot:()=>({...state}),
     refresh,
-    download(){
-      if(!supported)return Promise.resolve(text)
-      if(!active){
-        active=request('download').catch(unavailable).finally(()=>{active=null})
-        set('正在核对缓存…',{busy:true,failed:0,error:''})
-      }
-      return active
-    }
+    download:()=>run('download'),
+    cancel:()=>run('cancel'),
+    clear:()=>run('clear')
   }
   if(!supported)return
   if(!navigator.serviceWorker.controller){
@@ -95,9 +117,12 @@
     },{once:true})
   }
   navigator.serviceWorker.addEventListener('message',e=>{
-    if(e.data?.type==='offlinechange'){
+    if(e.data?.type==='offlinechange'&&e.source===navigator.serviceWorker.controller){
       heartbeat?.()
-      render(e.data.value)
+      const next=e.data.value
+      if(actionInFlight==='clear'&&!next.clearing)return
+      if(actionInFlight==='cancel'&&next.busy&&!next.cancelling)return
+      render(next)
     }
   })
   navigator.serviceWorker.addEventListener('controllerchange',refresh)

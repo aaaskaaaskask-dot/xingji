@@ -136,7 +136,13 @@ button img{pointer-events:none}
 .inner .wx-select:focus-within{outline:2px solid var(--blue);outline-offset:3px}
 .inner #wechat-file{position:absolute;inset:0;opacity:0;cursor:pointer;height:100%;margin:0;padding:0;border:none}
 .wx-import .wx-guide{margin:20px 0 16px;border-top:1px solid var(--line)}
-.inner .wx-guide h3{font-size:15px;color:var(--blue)}
+.wx-guide .wx-devices{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
+.wx-devices button{min-height:44px;color:var(--dim);border-bottom:2px solid transparent;font-size:15px}
+.wx-devices button[aria-pressed=true]{color:var(--ink);border-color:var(--blue)}
+.wx-guide ol{padding:0 0 0 1.6em;margin:0 0 14px;color:#c1d7f3;line-height:1.7}
+.wx-guide li+li{margin-top:8px}.wx-guide li::marker,.wx-guide strong{color:var(--ink)}
+.wx-guide .wx-menu{width:1.25em;height:1.25em;vertical-align:-.24em;color:var(--blue);stroke-width:2}
+.wx-guide .wx-path{display:block;color:var(--blue);font-size:16px;letter-spacing:.035em;margin-top:3px}
 .inner .wx-guide p{line-height:1.7;margin:7px 0;font-size:14px}
 .wx-import small{display:block;color:var(--dim);line-height:1.7}
 .wx-import textarea{user-select:text;-webkit-user-select:text}
@@ -317,6 +323,9 @@ blockquote{margin:16px 0;padding:9px 13px;border-left:2px solid #ceac72;color:#f
 .head-meta .sep{margin:0 .57em}
 .head-meta .pack-pick{font-size:12px;letter-spacing:.015em;gap:5px;color:#c2e2ff;border-color:#88c4ff69;background:#24609b29;padding:6px 10px;min-height:36px;margin-left:auto}
 .head-meta .pack-pick.saved,.pack-info.done #pack-state{color:#9be3da}
+.head-meta .pack-pick{min-width:82px}
+.head-meta .pack-pick.loading{position:relative;overflow:hidden}
+.head-meta .pack-pick.loading:before{content:"";position:absolute;inset:0;background:#77c7ff38;transform-origin:left;transform:scaleX(var(--progress,0));transition:transform .22s linear}
 .pack-pick svg{height:16px;width:16px;stroke-width:1.7}
 @media(max-width:370px){
  .head-meta .pack-pick{padding-inline:7px;gap:4px;font-size:11px}
@@ -331,8 +340,15 @@ blockquote{margin:16px 0;padding:9px 13px;border-left:2px solid #ceac72;color:#f
 #pack-meter::-webkit-progress-bar{background:transparent}
 #pack-meter::-webkit-progress-value{background:linear-gradient(90deg,#358bdb,#9be4ff)}
 #pack-meter::-moz-progress-bar{background:#76cbff}
-.pack-info .link{width:100%;min-height:44px;color:var(--blue)}
-.pack-info .action{font-size:16px;min-height:46px}
+.pack-info .action{font-size:16px;min-height:46px;margin:0}
+.pack-options{display:grid;gap:12px}
+.pack-info .pack-remove{background:#a5495412;color:#ffbbba;border-color:#d783874f}
+.pack-info .pack-delete{background:#612c3c8c;color:#ffd7d5;border-color:#eb838682}
+.pack-confirm{padding-top:17px;border-top:1px solid var(--line)}
+.pack-confirm h3{margin:0;color:#ffc9c8;font-size:16px}
+.pack-confirm p{font-size:14px;line-height:1.75;margin:8px 0 16px}
+.pack-confirm .pack-options{grid-template-columns:1fr 1fr}
+#pack-state{overflow-wrap:anywhere}
 .pack-info #pack-tip{font-size:13px;margin:16px 0 20px}
 #sheet:has(#filters){scroll-padding:72px 0 calc(80px + env(safe-area-inset-bottom))}
 #filters{margin:0 0 calc(-31px - env(safe-area-inset-bottom))}

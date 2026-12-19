@@ -111,7 +111,7 @@ function header(){
  '<div class="identity"><div class="name"><div class="eyebrow">御主候补 No.48</div><div class="level">MASTER　─　Lv. '+d.lv+'</div><h1>'+esc(d.name)+'</h1></div>'+
  (j.ranked?'<div class="rank">'+image('ui/rank.svg','开位')+'<span>开位</span></div>':'')+'</div>'+
  '<div class="head-meta"><div class="meta">'+dot(d.createdAt)+' 启程<i class="sep"></i>累计登录 '+(d.logins||'—')+' 天</div>'+
- (showPack?button('cacheInfo',icon('savePack')+'<span>加载全部缓存</span>','','pill pack-pick'):'')+'</div>'
+ (showPack?button('cacheInfo',icon('savePack')+'<span>缓存</span>','','pill pack-pick'):'')+'</div>'
  updatePack()
 }
 function controls(){
@@ -746,60 +746,95 @@ function filter(){
 }
 const showPack=location.protocol.startsWith('http')
 function cacheInfo(from){
- modal('加载全部缓存',
-  '<section class="pack-info"><p>网络较慢或不稳定时，可以提前把全部图片保存到当前浏览器。'+
-  '如果图片能稳定显示，可以跳过这一步。</p>'+
+ modal('缓存',
+  '<section class="pack-info"><p>网络较慢或不稳定时，可以提前把全部图片保存到当前浏览器。如果图片能稳定显示，可以跳过这一步。</p>'+
   '<div class="pack-box"><div class="between"><strong id="pack-state" role="status"></strong><b id="pack-percent"></b></div>'+
   '<progress id="pack-meter" aria-label="图片缓存进度"></progress><div class="between"><span id="pack-count"></span><span id="pack-size"></span></div></div>'+
-  '<p id="pack-tip"></p>'+button('download','开始缓存','','action primary')+button('close','返回时间轴','','link')+'</section>',from)
+  '<p id="pack-tip"></p><div id="pack-actions" class="pack-options">'+
+  button('download','开始缓存','','action primary')+
+  button('askDeletePack',icon('packTrash')+'删除全部缓存','','action pack-remove')+'</div>'+
+  '<section class="pack-confirm" aria-labelledby="pack-question" hidden><h3 id="pack-question">删除全部缓存？</h3>'+
+  '<p>这会停止缓存并删除当前浏览器里所有御主共用的离线图片。御主档案、手记和设置都会保留。下次浏览时，图片会按需重新加载。</p>'+
+  '<div class="pack-options">'+button('keepPack','保留缓存')+button('deletePack','确认删除','','action pack-delete')+'</div></section></section>',from)
  updatePack()
  Offline.refresh()
+}
+function confirmPack(show){
+ const pane=paper.querySelector('.pack-info')
+ if(!pane)return
+ pane.querySelector('.pack-confirm').hidden=!show
+ $('#pack-actions').hidden=show
+ const target=pane.querySelector(show?'[data-act=keepPack]':'[data-act=askDeletePack]')
+ target.focus()
+}
+async function clearPack(){
+ const pane=paper.querySelector('.pack-info')
+ if(!pane||pane.querySelector('.pack-confirm').hidden)return
+ confirmPack(false)
+ await Offline.clear()
+ const s=Offline.snapshot()
+ if(pane.isConnected&&!s.error&&s.ready&&!s.count){
+   pane.dataset.cleared='true'
+   updatePack()
+ }
+}
+function packMessage(s,complete,cleared){
+ if(!s.supported)return ['当前浏览器不支持离线缓存','请用手机自带浏览器打开同一个网址再试。换浏览器后需要重新导入档案。']
+ if(s.clearing)return ['正在删除缓存','只清理图片，御主档案、手记和设置都会保留。']
+ if(s.cancelling)return ['正在取消缓存','正在停止下载，已经保存的图片会保留。']
+ if(s.busy)return [s.total&&s.count<s.total?'正在缓存图片':'正在核对缓存','可以关掉此窗口继续浏览。点「取消缓存」只会停止下载，已缓存的图片会保留。']
+ if(s.error||s.failed)return ['缓存未完成',(s.error||'部分图片未缓存')+'。'+(s.total>s.count?'还差 '+(s.total-s.count)+' 项，已保存的图片会保留。':'')]
+ if(!s.ready)return ['正在检查缓存','正在读取本机已缓存的图片数量。']
+ if(complete)return ['全部图片已缓存','现在断网也能查看图片。删除图片缓存不会影响御主档案和手记。']
+ if(s.cancelled)return ['已取消缓存','已缓存的图片会保留。再次点「开始缓存」时，只下载缺少的图片。']
+ if(cleared)return ['已删除全部缓存','御主档案和手记已保留。继续浏览时，图片会按需重新加载。']
+ return [s.count?'已缓存部分图片':'图片缓存','建议连接 Wi-Fi 后开始。优先缓存从者头像，只下载缺少的图片。']
 }
 function updatePack(){
  if(!showPack)return
  const s=Offline.snapshot()
- const {ready,supported,count,total,bytes,busy,error,failed}=s
- const complete=ready&&total>0&&count===total&&!busy&&!error&&!failed
+ const {ready,supported,count,total,bytes,busy,cancelling,clearing,error,failed}=s
+ const changing=cancelling||clearing
+ const complete=ready&&total>0&&count===total&&!busy&&!changing&&!error&&!failed
  const percent=total?Math.min(complete?100:99.9,Math.floor(count/total*1000)/10):0
- const label=complete?'已全部缓存':busy?(total&&count<total?'缓存中 '+Math.floor(percent)+'%':'正在核对'):'加载全部缓存'
  const pick=head.querySelector('.pack-pick')
- if(pick&&pick.textContent!==label){
-   pick.innerHTML=icon(complete?'packReady':'savePack')+'<span>'+label+'</span>'
-   pick.classList.toggle('saved',complete)
+ if(pick){
+   if(pick.classList.contains('saved')!==complete){
+     pick.classList.toggle('saved',complete)
+     pick.innerHTML=icon(complete?'packReady':'savePack')+'<span>缓存</span>'
+   }
+   pick.classList.toggle('loading',busy&&!changing)
+   pick.style.setProperty('--progress',String(percent/100))
  }
  if(!sheet.open)return
  if($('#status'))$('#status').textContent=Offline.status()
  const pane=paper.querySelector('.pack-info')
  if(!pane)return
+ if(busy||count)delete pane.dataset.cleared
  const meter=$('#pack-meter'),start=pane.querySelector('[data-act=download]')
  const hint=$('#pack-tip'),status=$('#pack-state')
- const title=!supported?'当前浏览器不支持离线缓存':complete?'全部图片已缓存':busy?(total&&count<total?'正在缓存图片':'正在核对缓存'):error||failed?'缓存未完成':!ready?'正在检查缓存':count?'已缓存部分图片':'图片缓存'
+ const [title,tip]=packMessage(s,complete,pane.dataset.cleared)
  if(status.textContent!==title)status.textContent=title
+ if(hint.textContent!==tip)hint.textContent=tip
  pane.classList.toggle('done',complete)
  $('#pack-percent').textContent=total?percent+'%':''
  meter.hidden=!supported
  if(total){meter.max=total;meter.value=count}else meter.removeAttribute('value')
  $('#pack-count').textContent=total?count.toLocaleString('zh-CN')+' / '+total.toLocaleString('zh-CN')+' 项':''
  $('#pack-size').textContent=bytes?'全部约 '+Math.ceil(bytes/1048576)+' MiB':''
- const tip=!supported?'请用手机自带浏览器打开同一个网址再试。换浏览器后需要重新导入档案。':
-   complete?'现在断网也能查看图片。清除网站数据或系统回收存储后，需要重新缓存。':
-   busy?'可以返回时间轴继续浏览。请保持网页打开，中断后可在这里继续缓存。':
-   error||failed?(error||'部分图片未缓存')+'。'+(total>count?'还差 '+(total-count)+' 项，已保存的图片会保留。':''):
-   '建议连接 Wi-Fi，优先缓存从者头像。只下载缺少的图片，不上传个人档案。'
- if(hint.textContent!==tip)hint.textContent=tip
- start.hidden=!supported||complete||busy
- start.disabled=!ready&&!error
- start.textContent=!ready&&error?'重新检查':failed||error?'继续缓存':count?'缓存剩余图片':'开始缓存'
- const dismiss=pane.querySelector('[data-act=close]')
- dismiss.className=complete||busy||!supported?'action primary':'link'
- dismiss.textContent=busy?'继续浏览':'返回时间轴'
+ const action=busy?'取消缓存':!ready&&error?'重新检查':'开始缓存'
+ if(start.textContent!==action)start.textContent=action
+ start.disabled=!supported||changing||complete||(!busy&&!ready&&!error)
+ const locked=!supported||changing||(!busy&&(!ready||!count))
+ pane.querySelector('[data-act=askDeletePack]').disabled=locked
+ pane.querySelector('[data-act=deletePack]').disabled=locked
 }
 function menu(){
  const stats=Quests.stats(d)
  modal('档案管理','<div class="grid">'+[['accounts','切换御主'],['grand','冠位展示'],['zoom','浏览与缩放'],['notes','私人手记'],['shot','截图模式'],['end','总结与成就'],['intro','启程星盘'],['exportChart','导出旅途星图']].map(([a,t])=>button(a,t)).join('')+'</div>'+
  '<label class="row"><input type="checkbox" id="still" '+(Effects.reduced()?'checked':'')+'>减少动态效果</label>'+
  '<label class="row"><input type="checkbox" id="opening" '+(Vault.get('opening',true)?'checked':'')+'>启动和切换御主时显示星盘</label>'+
- '<h3>离线资源</h3><p id="status">'+esc(window.Offline?.status()||'本地文件')+'</p>'+ (showPack?button('cacheInfo','加载全部缓存','menu'):'')+
+ '<h3>离线资源</h3><p id="status">'+esc(window.Offline?.status()||'本地文件')+'</p>'+ (showPack?button('cacheInfo','缓存','menu'):'')+
  '<h3>档案说明</h3><p>JSON 在本机解析，工号、原文件和手记不上传。在线加载图片时，托管服务可看到请求的素材路径。请保留原始 JSON，清理浏览器数据会删除本地档案和手记。</p><p>时间均为北京时间。关卡匹配 '+stats.matched+' / '+stats.total+'，默认略去普通周回与日常；未知编号 '+stats.unmatched+' 个。成就按可核实的记录计算。</p>'+
  '<small>非官方个人纪念档案，仅供交流学习。图鉴与素材参考 Atlas Academy、Mooncell、Chaldea，相关权利归原权利人所有。</small>')
  $('#still').onchange=e=>{Vault.set('still',e.target.checked);Effects.setStill(e.target.checked)}
@@ -925,7 +960,16 @@ async function act(a,id){
  case 'shot':shot(true);break
  case 'shotExit':shot(false);break
  case 'cacheInfo':cacheInfo(id);break
- case 'download':if(Offline.snapshot().ready)await Offline.download();else await Offline.refresh();break
+ case 'download':{
+   const s=Offline.snapshot()
+   if(s.busy)await Offline.cancel()
+   else if(s.ready)await Offline.download()
+   else await Offline.refresh()
+   break
+ }
+ case 'askDeletePack':confirmPack(true);break
+ case 'keepPack':confirmPack(false);break
+ case 'deletePack':await clearPack();break
  case 'medal':medalView(n);break
  case 'activities':activitiesView();break
  case 'grand':grand();break
