@@ -59,7 +59,7 @@ function modal(title,body,back=''){
 }
 function close(){if(sheet.open){ArchiveImport.clear();sheet.close()}}
 sheet.addEventListener('close',()=>{if(!sheet.open)ArchiveImport.clear()})
-window.addEventListener('pagehide',()=>{if($('#wechat-text'))close()})
+window.addEventListener('pagehide',()=>{if($('#wechat-text')||$('.note-transfer textarea:not([hidden])'))close()})
 const finished=m=>m.earned
 const clsFor=n=>slots[(n%9+9)%9].toLowerCase()
 function emblem(m,i){
@@ -844,6 +844,7 @@ window.addEventListener('offlinechange',updatePack)
 function accountView(){
  modal('御主档案',accounts.map(({data:x})=>'<div class="between">'+button('choose','<div>'+esc(x.name)+'<small>Lv. '+x.lv+' · '+dot(x.at)+'</small></div>'+(x.id===d.id?'✦':''),x.id,'listitem')+link('forget','移除',x.id)+'</div>').join('')+
  button('import',icon('switch')+(ArchiveImport.wechat?' 从微信导入 JSON':' 导入一份或多份 JSON'),'','action primary')+
+ noteTools('accounts')+
  '<p>可继续导入同一账号的快照，合并更早的相遇时间，并保留最新的持有状态。切换御主不会混合记录。</p>'+
  '<small>原始 JSON 仅在本机解析，不会上传或存入档案。'+(Vault.persistent()?'档案保存在当前浏览器。':'浏览器存储不可用，本次仅临时显示。')+'</small>')
 }
@@ -873,7 +874,16 @@ async function importFiles(files){
   for(const [i,file] of [...files].entries()){
    toast('正在本机整理 '+(i+1)+' / '+files.length+' …')
    try{
-    const parsed=Records.read(await ArchiveImport.read(file)),last=accounts.find(a=>a.id===parsed.id)
+    const raw=await ArchiveImport.read(file)
+    let json
+    try{json=JSON.parse(raw.replace(/^\uFEFF/,''))}
+    catch{throw Error('无法解析 JSON，请检查文件是否完整。')}
+    if(json?.type===NoteBackup.type){
+      if(files.length!==1)throw Error('请切换到对应的御主，再单独导入笔记备份。')
+      NoteBackup.restore(noteContext('import'),json)
+      return
+    }
+    const parsed=Records.read(json),last=accounts.find(a=>a.id===parsed.id)
     const a={id:parsed.id,data:Records.merge(last?.data,parsed),prefs:profilePrefs(last?.prefs)}
     await Vault.save(a)
     accounts=accounts.filter(m=>m.id!==a.id);accounts.push(a);latest=a
@@ -890,9 +900,40 @@ async function importFiles(files){
 $('#file').onchange=e=>importFiles(e.target.files)
 document.ondragover=e=>e.preventDefault()
 document.ondrop=e=>{e.preventDefault();importFiles(e.dataTransfer.files)}
+function noteTools(from){
+ const count=Object.keys(p.notes).length
+ return '<div class="note-tools"><div class="between"><span>'+icon('pen')+' 御主笔记</span><small>'+
+   esc(d.id==='demo'?'示例档案':d.name)+' · '+count+' 篇</small></div><div class="grid">'+
+   button('importNotes','导入御主笔记',from)+
+   '<button class="action" data-act="exportNotes" data-id="'+from+'"'+(count?'':' disabled')+'>导出御主笔记</button></div></div>'
+}
+function noteContext(back){
+ const current=p,id=d.id
+ const normalize=notes=>profilePrefs({notes}).notes
+ return {id,name:d.name,local:p.notes,index:j.index,normalize,modal,back,
+   async commit(merged){
+     if(current!==p)throw Error('御主已切换，请重新选择备份。')
+     const before=current.notes
+     if(id!=='demo')await Vault.updateNotes(id,stored=>{
+       const saved=normalize(stored)
+       if(Object.keys(saved).length!==Object.keys(before).length||
+          Object.keys(saved).some(k=>saved[k]!==before[k]))
+         throw Error('本机笔记已有变动，请刷新后重新核对备份。')
+       return merged
+     })
+     current.notes=merged
+     if(current===p)redraw(capture())
+     return id!=='demo'&&Vault.persistent()
+   }
+ }
+}
 function notes(){
  const a=j.events.filter(e=>p.notes[e.key])
- modal('私人手记',a.map(e=>button('event','<span>'+dot(e.t)+'　'+esc(e.title)+(e.sectionTitle?'<small>'+esc(e.sub)+'</small>':'')+'<small>'+esc(p.notes[e.key])+'</small></span>',e.n,'listitem')).join('')||'<p>长按时间轴记录，或在详情中点「写下手记」。</p>','menu')
+ const pending=Object.entries(p.notes).filter(([key])=>!j.index.has(key))
+ const list=a.map(e=>button('event','<span>'+dot(e.t)+'　'+esc(e.title)+(e.sectionTitle?'<small>'+esc(e.sub)+'</small>':'')+'<small>'+esc(p.notes[e.key])+'</small></span>',e.n,'listitem')).join('')
+ const other=pending.length?'<h3>暂未匹配的笔记</h3><small>补全对应的时间轴记录后，笔记会自动归位。</small>'+
+   pending.map(([,note])=>'<blockquote>'+esc(note)+'</blockquote>').join(''):''
+ modal('私人手记',noteTools('notes')+(list+other||'<p>长按时间轴记录，或在详情中点「写下手记」。</p>'),'menu')
 }
 function shot(on){
  close();stage.classList.toggle('shot',on);$('#exitShot').hidden=!on
@@ -954,7 +995,9 @@ async function act(a,id){
    await Vault.remove(id);accounts=accounts.filter(x=>x.id!==id)
    if(id===d.id)useAccount(accounts[0]||demoMaster())
    accountView();break
- case 'import':ArchiveImport.open(modal,importFiles);break
+ case 'import':ArchiveImport.open(modal,importFiles,noteTools('import'));break
+ case 'exportNotes':await NoteBackup.download(noteContext(id));break
+ case 'importNotes':NoteBackup.restore(noteContext(id));break
  case 'intro':play('replay');break
  case 'exportChart':JourneyExport.open(d,j,modal);break
  case 'shot':shot(true);break

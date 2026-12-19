@@ -134,7 +134,24 @@ button img{pointer-events:none}
 .inner .wx-import .action{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;font-size:16px}
 .inner .wx-import .wx-select{position:relative;color:#0b2143;overflow:hidden;line-height:1.6}
 .inner .wx-select:focus-within{outline:2px solid var(--blue);outline-offset:3px}
-.inner #wechat-file{position:absolute;inset:0;opacity:0;cursor:pointer;height:100%;margin:0;padding:0;border:none}
+.inner :is(#wechat-file,#notes-file){position:absolute;inset:0;opacity:0;cursor:pointer;height:100%;margin:0;padding:0;border:none}
+.inner .note-tools{margin:16px 0;padding-top:13px;border-top:1px solid var(--line)}
+.inner .note-tools:first-child{margin-top:0;padding-top:0;border-top:none}
+.note-tools .between,.note-profile{display:flex;gap:8px;align-items:center;justify-content:space-between;margin-bottom:10px}
+.note-tools .between span{font-size:14px;color:var(--blue);white-space:nowrap}
+.note-tools small,.note-profile span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.note-profile{padding-bottom:12px;border-bottom:1px solid var(--line);color:var(--blue)}
+.note-profile small{flex-shrink:0}
+.inner .note-tools .grid .action{min-height:44px;font-size:14px;letter-spacing:.02em;padding:7px 3px}
+.inner .note-transfer p,.inner .note-transfer label:not(.wx-select){line-height:1.7;font-size:15px}
+.note-transfer #notes-feedback,.note-stats{color:var(--blue)}
+.note-transfer #notes-feedback:empty,.note-transfer #notes-pending:empty{display:none}
+.note-stats{font-size:14px;font-variant-numeric:tabular-nums;margin:10px 0}
+.note-diff summary{cursor:pointer;color:var(--blue);padding:9px 0}
+.note-diff article{padding:12px 0;border-block-start:1px solid var(--line);overflow-wrap:anywhere}
+.note-diff small{margin-top:8px}
+.inner .note-diff article p{white-space:pre-wrap;color:var(--ink);margin:2px 0}
+.note-transfer .note-hint{margin-top:16px}
 .wx-import .wx-guide{margin:20px 0 16px;border-top:1px solid var(--line)}
 .wx-guide .wx-devices{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
 .wx-devices button{min-height:44px;color:var(--dim);border-bottom:2px solid transparent;font-size:15px}

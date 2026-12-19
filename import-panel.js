@@ -39,24 +39,25 @@ window.ArchiveImport=(()=>{
      })
    }catch{throw Error('读取失败，请先将文件存到手机再选择。')}
  }
- function open(modal,importFiles){
-   if(!mobile){$('#file').click();return}
-   const intro=wechat?'若有「聊天文件」，可直接选国服统计 JSON。<br>找不到时，请按下方步骤保存后再选。':'可选择一份或多份国服统计 JSON。文件还在微信里时，请按下方步骤保存。'
+ function open(modal,importFiles,noteTools){
+   const intro=wechat?'若有「聊天文件」，可直接选国服统计 JSON。<br>找不到时，请按下方步骤保存后再选。':
+     mobile?'可选择一份或多份国服统计 JSON。文件还在微信里时，请按下方步骤保存。':'可选择一份或多份国服统计 JSON。同一御主的快照会自动合并。'
    modal(wechat?'从微信导入':'导入 JSON','<section class="wx-import">'+
      '<p class="wx-intro">'+intro+'</p>'+
      '<label class="action primary wx-select" for="wechat-file"><svg aria-hidden="true"><use href="#switch"/></svg>选择 JSON 文件'+
      '<input id="wechat-file" type="file" aria-label="选择 JSON 文件"'+(wechat?'':' multiple')+'></label>'+
      '<button id="wechat-paste" type="button" class="action">粘贴 JSON 文本</button>'+
-     '<div class="wx-guide"><div class="wx-devices" role="group" aria-label="选择设备查看步骤">'+
+     noteTools+
+     (mobile?'<div class="wx-guide"><div class="wx-devices" role="group" aria-label="选择设备查看步骤">'+
      '<button type="button" data-device="android" aria-controls="wx-steps">安卓</button>'+
      '<button type="button" data-device="ios" aria-controls="wx-steps">iPhone / iPad</button></div>'+
      '<ol id="wx-steps" aria-live="polite"></ol>'+
-     (wechat?'<p>如果只能选照片，请从微信右上角菜单用系统浏览器打开本页。</p>':'')+'</div>'+
-     '<small>仅在本机解析。微信和系统浏览器的档案各自保存。</small></section>')
+     (wechat?'<p>如果只能选照片，请从微信右上角菜单用系统浏览器打开本页。</p>':'')+'</div>':'')+
+     '<small>仅在本机解析。'+(mobile?'微信和系统浏览器的档案各自保存。':'请自行保留原始文件。')+'</small></section>')
    for(const button of document.querySelectorAll('.wx-devices button')){
      button.onclick=()=>showGuide(button.dataset.device)
    }
-   showGuide(device)
+   if(mobile)showGuide(device)
    // Some WeChat versions only support single-file selection. Leave MIME
    // unrestricted because file providers can label JSON as octet-stream.
    const input=$('#wechat-file')
