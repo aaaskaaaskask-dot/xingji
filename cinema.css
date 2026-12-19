@@ -20,6 +20,18 @@
 @keyframes cin-rise {from {opacity:0;transform:translateY(8px)} to {opacity:1;transform:none}}
 #show .cin-hint {position:absolute; inset:auto 0 max(4.5vh,env(safe-area-inset-bottom)) 0;
   font-size:12px; letter-spacing:.26em; padding-left:.26em; opacity:.66}
+#show .cin-hint.syncing {opacity:1; padding:0; letter-spacing:.1em; color:#afd6ff; white-space:nowrap}
+#show .cin-track {display:block; position:relative; width:min(78%,294px); height:12px;
+  overflow:hidden; margin:0 auto 5px}
+#show .cin-track::before {content:""; position:absolute; inset:5px 0; background:#6fa7df38}
+#show .cin-track i {position:absolute; inset:5px 0; transform:translateX(-100%);
+  background:linear-gradient(90deg,#377cd8,#72c6ff 85%,#e2faff)}
+#show .cin-track i::after {content:""; position:absolute; top:-1px; right:1px; width:4px; height:4px;
+  transform:rotate(45deg); background:#fff; box-shadow:0 0 6px 1px #79dfff}
+#show:not(.static) .cin-track i {transition:transform .16s ease-out}
+#show .cin-hint b {display:inline-block; width:3.1em; font-weight:normal; color:#e0f5ff;
+  font-family:system-ui,sans-serif; letter-spacing:.03em}
+#show .cin-skip {margin-left:13px; padding-left:14px; color:#c8e5ff; border-left:1px solid #a9d6ff59}
 #show .cin-dial {position:absolute; top:37%; left:50%; translate:-50% -50%;
   color:#fff2ce; letter-spacing:.055em; font-size:min(18vw,13vh,106px); line-height:1;
   text-shadow:0 0 24px #ffd88959; font-family:Georgia,"Times New Roman",serif}
@@ -32,6 +44,9 @@
   max-width:100%; white-space:nowrap; text-overflow:ellipsis; overflow:hidden}
 #show .cin-date {font-size:clamp(12px,min(3.6vw,2vh),17px); letter-spacing:.09em; color:#b6d7ff}
 #show .cin-salute {font-size:clamp(13px,min(3.9vw,2.2vh),18px); margin-top:1.1vh; letter-spacing:.07em}
+@media (min-height:536px) and (max-height:589px) {
+  #show .cin-letter {line-height:1.52}
+}
 @media (max-height:535px) {
   #show .cin-letter {top:62%; line-height:1.36}
   #show .cin-hint {bottom:max(2.5vh,env(safe-area-inset-bottom))}
@@ -42,4 +57,7 @@
   #show .cin-dial.wide {font-size:14vh}
   #show .cin-letter {left:51%; width:45%; top:48%; translate:0 -50%; line-height:1.72}
 }
-@media (prefers-reduced-motion:reduce){#show{animation:none}}
+@media (prefers-reduced-motion:reduce){
+  #show{animation:none}
+  #show:not(.static) .cin-track i{transition:none}
+}

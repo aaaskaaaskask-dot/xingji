@@ -2,6 +2,7 @@
   const supported=window.isSecureContext&&'serviceWorker' in navigator&&/^https?:$/.test(location.protocol)
   let text=supported?'正在准备离线档案':'请使用本机预览或 HTTPS 打开', active=null
   const set=value=>{
+    if(text===value)return text
     text=value
     window.dispatchEvent(new Event('offlinechange'))
     return text
@@ -11,7 +12,7 @@
     if(error)return set(error+' · 已存 '+count+'/'+total)
     if(busy)return set('正在缓存 '+Math.floor(count/total*100)+'% · '+count+'/'+total)
     if(count===total)return set('已可离线浏览 · '+size)
-    if(count||failed)return set('继续下载 · 已存 '+count+'/'+total)
+    if(count||failed)return set('已缓存 '+count+' / '+total+' · 全部约 '+size)
     return set('下载离线素材 · '+size)
   }
   function request(action){
@@ -38,6 +39,31 @@
     }
   }
   if(!supported)return
+  if(!navigator.serviceWorker.controller){
+    // Catch only the opening images that the newly activated worker missed.
+    // Transfer static paths to our own worker, never blobs or query strings.
+    navigator.serviceWorker.addEventListener('controllerchange',()=>{
+      const root=new URL('./',location.href).href
+      const images=new Set()
+      const send=files=>navigator.serviceWorker.controller?.postMessage({type:'first-images',files})
+      const publicImage=src=>src.startsWith(root)&&/^(ui|art)\/[\w/-]+\.(webp|png|jpe?g|svg|gif)$/i.test(src.slice(root.length))
+      const keep=src=>{
+        if(publicImage(src))images.add(src)
+      }
+      for(const entry of performance.getEntriesByType?.('resource')||[])keep(entry.name)
+      // On a slow connection the worker can take over halfway through a
+      // portrait request. Adopt it from the HTTP cache once it actually lands.
+      const pending=new Set()
+      for(const el of document.images){
+        const src=el.currentSrc||el.src
+        if(el.complete){if(el.naturalWidth)keep(src);continue}
+        if(el.loading==='lazy'||!publicImage(src)||pending.has(src)||pending.size>=96)continue
+        pending.add(src)
+        el.addEventListener('load',()=>send([src]),{once:true})
+      }
+      if(images.size)send([...images].slice(0,96))
+    },{once:true})
+  }
   navigator.serviceWorker.addEventListener('message',e=>{
     if(e.data?.type==='offlinechange')render(e.data.value)
   })

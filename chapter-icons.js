@@ -29,7 +29,7 @@ window.ChapterIcons=(()=>{
      body='<span style="background-position:'+((i%3)*50)+'% '+(Math.floor(i/3)*50)+'%"></span>'
      cls=' first-arc'
    }else if(independent.has(war)){
-     body=image('ui/war-'+war+'.png')
+     body=image('ui/mini-'+war+'.webp')
      if(war>300)cls=' lostbelt'
    }else if(fragments[war]){
      const [view]=fragments[war]
@@ -37,7 +37,7 @@ window.ChapterIcons=(()=>{
    }else if(war===400||war===401){
      body='<svg viewBox="243 102 29 31"><image clip-path="url(#cut-ordeal)" width="800" height="300" href="'+art.title[400]+'"/></svg>'
    }else if([300,406,407].includes(war)){
-     body=image('ui/war-300.png')
+     body=image('ui/mini-300.webp')
      cls=' chaldea'
    }else return ''
    return '<span aria-hidden="true" data-war="'+war+'" class="book chapter-symbol'+cls+'">'+body+'</span>'

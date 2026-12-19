@@ -126,13 +126,44 @@ window.Cinema = (() => {
     line('name',(demo?'示例档案':'御主')+'　'+String(data.name||'').slice(0,80),letter);
     line('salute',demo?'导入御主档案，点亮自己的星盘。':
       years?'自那天起，我们已一起走过 '+days.toLocaleString('zh-CN')+' 天。':'欢迎来到迦勒底，御主。',letter);
-    line('hint','轻触任意位置继续');
+    return line('hint','轻触任意位置继续');
+  }
+
+  // This indicator observes the opening viewport only. The full-screen button
+  // works throughout, and entering the timeline leaves image loading running.
+  function watchOpening(s,hint) {
+    const prompt=hint.textContent;
+    let track,fill,percent;
+    return TimelineImages.watchOpening(({done,total,finished})=>{
+      if(current!==s)return;
+      if(finished||!total||done>=total){
+        if(track){
+          hint.classList.remove('syncing');
+          hint.textContent=prompt;
+          track=null;
+        }
+        return;
+      }
+      if(!track){
+        hint.classList.add('syncing');
+        hint.innerHTML='<span class="cin-track" role="progressbar" aria-label="灵子记录同步中"><i></i></span>'+
+          '<span aria-hidden="true">灵子记录同步中 <b></b></span><span class="cin-skip">轻触跳过</span>';
+        track=hint.querySelector('.cin-track');
+        fill=track.firstElementChild;
+        percent=hint.querySelector('b');
+      }
+      const ratio=clamp(done/total),value=Math.floor(ratio*100);
+      fill.style.transform='translateX('+(ratio-1)*100+'%)';
+      track.setAttribute('aria-valuenow',String(value));
+      percent.textContent=value+'%';
+    });
   }
 
   function skip() {
     const s=current;
     if (!s) return;
     current=null;
+    s.stopOpening?.();
     cancelAnimationFrame(s.frame);
     window.removeEventListener('resize',s.fit);
     show.removeEventListener('click',s.close);
@@ -162,7 +193,7 @@ window.Cinema = (() => {
     show.dataset.firstStar=journey.first+1;
     show.dataset.lit=journey.lit;
     show.dataset.total=journey.total;
-    captions(data,journey);
+    const hint=captions(data,journey);
     show.classList.toggle('static',s.motion.matches||!!window.Effects?.reduced());
     for(const node of s.behind)node.inert=true;
     show.hidden=false;
@@ -203,6 +234,7 @@ window.Cinema = (() => {
     document.addEventListener('visibilitychange',s.visibility);
     s.motion.addEventListener?.('change',s.fit);
     s.fit();
+    if(mode==='welcome'&&window.TimelineImages?.watchOpening)s.stopOpening=watchOpening(s,hint);
   }
   return Object.freeze({play,skip});
 })();

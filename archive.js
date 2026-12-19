@@ -64,7 +64,7 @@ const finished=m=>m.earned
 const clsFor=n=>slots[(n%9+9)%9].toLowerCase()
 function emblem(m,i){
  const cls=m.earned?' achieved'+(m.gold?' gilded':''):' locked'
- return '<span aria-hidden="true" class="emblem'+cls+'" style="--back:url(ui/back-'+clsFor(i)+'.png)">'+Insignia(m)+'</span>'
+ return '<span aria-hidden="true" class="emblem'+cls+'" style="--back:url(ui/badge-'+clsFor(i)+'.webp)">'+Insignia(m)+'</span>'
 }
 function badge(m,i){
  const caption=m.number?esc(m.title).replace(' · ','<br>'):esc(m.title)
@@ -143,7 +143,8 @@ const encounterTitle=e=>'与'+blueName(e.label)+'<span class="meeting-end">初�
 const meetingQuote=e=>'<blockquote class="dialogue">'+esc(e.quote)+'</blockquote>'
 const challenge=e=>'<span class="sub">'+(e.cleared===e.total&&e.total?'<span class="gold">✦ '+(e.details?'全部高难关卡制霸':'挑战完成')+' ✦</span><br>':'')+'完成 '+e.cleared+' / '+e.total+'　累计挑战 '+e.attempts+' 次</span>'
 const rankOf=e=>d.grand.find(g=>g.slot===e.slot||e.type==='appointment'&&e.id===g.id)
-const clothes=e=>'<span class="illustrations">'+e.ids.map(id=>'<span>'+image(ART.large[id]||ART.ce[id],ceName(id))+'<small>'+esc(ceName(id).split(/[：:]/).pop())+'</small></span>').join('')+'</span>'
+const memoPreview=id=>'ui/memo-'+id+'.webp'
+const clothes=(e,preview=false)=>'<span class="illustrations">'+e.ids.map(id=>'<span>'+image(ART.large[id]?(preview?memoPreview(id):ART.large[id]):ART.ce[id],ceName(id))+'<small>'+esc(ceName(id).split(/[：:]/).pop())+'</small></span>').join('')+'</span>'
 const starLine=s=>'<span class="sub">'+esc(s.cls)+'<span class="stars">'+'★'.repeat(s.rarity||0)+'</span></span>'
 // §2.1 / §3.6 The count leads. Four portraits and an overflow count open one list.
 function dayPortraits(ids){
@@ -177,7 +178,7 @@ function entry(e){
    tall=true;name=icon(e.white?'rose':'heart')+' '+name
    detail='<span class="sub">'+sub+'</span><span class="matrix">'+e.ids.slice(0,10).map(id=>portrait(id)).join('')+'</span><span class="more">查看全部 '+e.ids.length+' 位　›</span>'
  }else if(e.group){
-   tall=true;detail='<span class="sub">'+sub+'</span>'+clothes(e)+'<span class="more">'+esc(e.group)+'　›</span>'
+   tall=true;detail='<span class="sub">'+sub+'</span>'+clothes(e,true)+'<span class="more">'+esc(e.group)+'　›</span>'
  }else if(e.type==='storyCE'){
    const gift=Wars.rewards[e.finale]
    when='赠礼'
@@ -225,7 +226,7 @@ function block(g){
  }
  const a=g.items,on=expanded.has(g.k),compact=state.mode===1&&!on,limit=dayLimit(g)
  const rows=compact?button('openDay','<span class="title">'+(isActivity(a[0])?eventIcon(a[0]):crest(a[0]))+(a[0].type==='achievement'?'获得成就 · ':'')+esc(a[0].title)+(a.length>1?' 等 '+a.length+' 条':'')+'</span><span class="chev">›</span>',g.k,'entry'):a.slice(0,limit).map(entry).join('')
- return '<div class="day"><span class="date">'+g.k.slice(5).replace('-','.')+'</span>'+rows+(!compact&&(a.length>limit||on)?button('expand',on?'收起当日　⌃':'展开当日全部 '+a.length+' 条　⌄',g.k,'expand'):'')+'</div>'
+ return '<div class="day"><span class="date">'+g.k.slice(5).replace('-','.')+'</span>'+TimelineImages.defer(rows)+(!compact&&(a.length>limit||on)?button('expand',on?'收起当日　⌃':'展开当日全部 '+a.length+' 条　⌄',g.k,'expand'):'')+'</div>'
 }
 function sinceMeeting(id,short=false){
  const met=j.roster.get(+id)?.t
@@ -260,8 +261,7 @@ function maxBondList(){
    return met?button('event',line,met.n,'listitem'):'<div class="listitem">'+line+'</div>'
  }).join(''))
 }
-// The optional card textures are large. Activate them only when the
-// achievement summary approaches the viewport, without changing its height.
+// Activate badge textures only as the summary approaches the viewport.
 const summaryArt=new IntersectionObserver(entries=>{
  if(entries.some(x=>x.isIntersecting)){
    tail.classList.add('nearby')
@@ -296,13 +296,13 @@ function groupAt(top){
  return a
 }
 const origin=()=>head.offsetHeight+bar.offsetHeight
-function windowRows(force=false,center=null){
+function windowRows(force=false,center=null,ahead=0){
  if(!groups.length)return
  // While changing density, only build the visible screen and a small safety
  // margin. Resume normal overscan on the first scroll after the gesture.
  const zooming=pinch.active(),margin=zooming ? .16 : .6,pad=zooming?1:3
  const y=center??(sc.scrollTop-origin()),h=sc.clientHeight,near=groupAt(y+bar.offsetHeight)
- const a=groupAt(y-h*margin),b=groupAt(y+h*(1+margin))+1
+ const a=groupAt(y-h*(ahead<0?2:margin)),b=groupAt(y+h*(ahead>0?3:1+margin))+1
  if(!force&&a>=lo&&b<=hi)return
  const begin=Math.max(0,a-pad),end=Math.min(b+pad,groups.length)
  focusFx.disconnect()
@@ -331,6 +331,7 @@ function windowRows(force=false,center=null){
    if(Math.abs(sc.scrollTop-adjusted)>.5)sc.scrollTop=adjusted
  }
  tl.querySelectorAll('.crown:not(.glitter)').forEach(el=>focusFx.observe(el))
+ TimelineImages.rowsChanged()
 }
 const focusFx=new IntersectionObserver(changes=>{
  for(const {target,isIntersecting} of changes)if(isIntersecting){target.classList.add('glitter');focusFx.unobserve(target)}
@@ -343,6 +344,7 @@ function setReadingRoom(size){
 }
 function onScroll(){
  windowRows()
+ TimelineImages.track()
  if(readingRoom&&sc.scrollTop+sc.clientHeight<=sc.scrollHeight-readingRoom)setReadingRoom(0)
  const y=sc.scrollTop, f=y/Math.max(1,sc.scrollHeight-sc.clientHeight),pos=groupAt(y-origin()+bar.offsetHeight+sc.clientHeight*.19)
  const g=groups[pos],atSummary=!tail.hidden&&y+bar.offsetHeight>=tail.offsetTop
@@ -391,6 +393,7 @@ function redraw(spot=null,zoomOnly=false){
    focusFx.disconnect()
    $('#spacer').style.height=$('#below').style.height='0px'
    tl.innerHTML='<div class="empty">这段时间没有匹配的记录。'+button('clear','清除筛选')+'</div>'
+   TimelineImages.rowsChanged()
    sc.scrollTop=0
  }else if(spot?.tail&&!tail.hidden){
    windowRows(true,offsets.at(-1));sc.scrollTop=tail.offsetTop+spot.inside
@@ -518,7 +521,7 @@ rail.onpointerdown=e=>{
  rail.classList.add('drag');slide(e)
 }
 rail.onpointermove=e=>{if(rail.hasPointerCapture(e.pointerId))slide(e)}
-rail.onlostpointercapture=e=>{if(e.target===rail)rail.classList.remove('drag')}
+rail.onlostpointercapture=e=>{if(e.target===rail){rail.classList.remove('drag');TimelineImages.resume()}}
 rail.onkeydown=e=>{if(['ArrowUp','ArrowDown','Home','End'].includes(e.key)){e.preventDefault();sc.scrollTop+=({ArrowUp:-1,ArrowDown:1,Home:-9999,End:9999})[e.key]*sc.clientHeight*.8}}
 let mouse,skipClick=false,pressTimer,wheelTime=-Infinity
 const pinch=TimelinePinch.attach(sc,{
@@ -543,6 +546,7 @@ const pinch=TimelinePinch.attach(sc,{
    }
  },
  finish(g,cancelled){
+   TimelineImages.resume()
    if(cancelled){
      clearMotion();meter.classList.remove('open');return
    }
@@ -862,7 +866,7 @@ async function act(a,id){
    if(id===d.id)useAccount(accounts[0]||demoMaster())
    accountView();break
  case 'import':ArchiveImport.open(modal,importFiles);break
- case 'intro':play('welcome');break
+ case 'intro':play('replay');break
  case 'exportChart':JourneyExport.open(d,j,modal);break
  case 'shot':shot(true);break
  case 'shotExit':shot(false);break
@@ -916,6 +920,10 @@ document.addEventListener('click',e=>{
 })
 const demoMaster=()=>({data:Journal.demo(),prefs:profilePrefs()})
 async function init(){
+ TimelineImages.attach(sc,tl,{
+   dragging:()=>rail.classList.contains('drag'),scaling:()=>pinch.active(),
+   extend:dir=>windowRows(false,null,dir)
+ })
  Effects.setStill(Vault.get('still',matchMedia('(prefers-reduced-motion: reduce)').matches))
  await Vault.init()
  try{accounts=await Vault.list()}catch{toast('未能读取设备档案，请重新导入')}
